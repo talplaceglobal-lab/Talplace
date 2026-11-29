@@ -14,7 +14,7 @@ const cloudinary = require("../config/cloudinary.cjs");
 
 const app = express();
 
-const PORT = process.env.TOUR_VIEWER_PORT || 5001;
+const PORT = process.env.PORT || process.env.TOUR_VIEWER_PORT || 5001;
 const TOUR_PIN_SECRET = process.env.TOUR_PIN_SECRET;
 
 // =====================================================
