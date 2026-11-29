@@ -1,0 +1,652 @@
+
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  Building2,
+  CheckCircle2,
+  FilePenLine,
+  AlertCircle,
+  Archive,
+  RefreshCw,
+  Plus,
+  ArrowUpRight,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import PropertyList from "./PropertyList";
+import AgentMarketingAuthorizations from "./AgentMarketingAuthorizations";
+
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+const PAGE_SIZE = 12;
+
+const statusCards = [
+  {
+    id: "all",
+    label: "Total listings",
+    icon: Building2,
+    color: "text-[#034361]",
+    background: "bg-blue-50 dark:bg-blue-950/30",
+  },
+  {
+    id: "PUBLISHED",
+    label: "Published",
+    icon: CheckCircle2,
+    color: "text-emerald-600",
+    background: "bg-emerald-50 dark:bg-emerald-950/30",
+  },
+  {
+    id: "DRAFT",
+    label: "Drafts",
+    icon: FilePenLine,
+    color: "text-amber-600",
+    background: "bg-amber-50 dark:bg-amber-950/30",
+  },
+  {
+    id: "REJECTED",
+    label: "Rejected",
+    icon: AlertCircle,
+    color: "text-red-600",
+    background: "bg-red-50 dark:bg-red-950/30",
+  },
+  {
+    id: "ARCHIVED",
+    label: "Archived",
+    icon: Archive,
+    color: "text-slate-600 dark:text-slate-300",
+    background: "bg-slate-100 dark:bg-slate-800",
+  },
+];
+
+async function readResponse(response) {
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok || data.success === false) {
+    throw new Error(data.message || "Unable to load your properties.");
+  }
+
+  return data;
+}
+
+export default function MyListingsDashboard({
+  activeSection = "overview",
+}) {
+  const [properties, setProperties] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  const [counts, setCounts] = useState({
+    all: 0,
+    PUBLISHED: 0,
+    DRAFT: 0,
+    REJECTED: 0,
+    ARCHIVED: 0,
+  });
+
+  const [activeFilter, setActiveFilter] = useState("all");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Agent reposts are kept separate from owner property listings.
+  const [agentReposts, setAgentReposts] = useState([]);
+  const [agentRepostsLoading, setAgentRepostsLoading] = useState(true);
+  const [agentRepostsError, setAgentRepostsError] = useState("");
+  const [agentRepostStats, setAgentRepostStats] = useState({
+    all: 0,
+    APPROVED: 0,
+    DRAFT: 0,
+    PENDING_REVIEW: 0,
+    REJECTED: 0,
+    ARCHIVED: 0,
+  });
+
+
+  const loadCurrentUser = useCallback(async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/auth/me`, {
+        method: "GET",
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+        },
+        cache: "no-store",
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.success) {
+        setCurrentUser(null);
+        return;
+      }
+
+      setCurrentUser(data.user || null);
+    } catch (error) {
+      console.error("Load dashboard user error:", error);
+      setCurrentUser(null);
+    } finally {
+      setAuthLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCurrentUser();
+
+    const handleAuthChange = () => {
+      loadCurrentUser();
+    };
+
+    window.addEventListener("authChanged", handleAuthChange);
+
+    return () => {
+      window.removeEventListener("authChanged", handleAuthChange);
+    };
+  }, [loadCurrentUser]);
+
+  // Sync the dashboard filter with the account sidebar.
+  useEffect(() => {
+    const filterMap = {
+      overview: "all",
+      all: "all",
+      published: "PUBLISHED",
+      drafts: "DRAFT",
+      rejected: "REJECTED",
+      archived: "ARCHIVED",
+    };
+
+    setActiveFilter(filterMap[activeSection] || "all");
+    setPage(1);
+  }, [activeSection]);
+
+  // Debounce search input.
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 400);
+
+    return () => clearTimeout(timeout);
+  }, [searchInput]);
+
+  // Fetch properties from the backend.
+  const loadProperties = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+
+      setError("");
+
+      try {
+        const params = new URLSearchParams({
+          page: String(page),
+          limit: String(PAGE_SIZE),
+        });
+
+        if (activeFilter !== "all") {
+          params.set("status", activeFilter);
+        }
+
+        if (search) {
+          params.set("search", search);
+        }
+
+        const response = await fetch(
+          `${API_URL}/api/properties/my-properties?${params.toString()}`,
+          {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store",
+          }
+        );
+
+        const data = await readResponse(response);
+
+        setProperties(
+          Array.isArray(data.properties) ? data.properties : []
+        );
+
+        // Use accurate overall counts supplied by the backend.
+        if (data.stats) {
+          setCounts({
+            all: Number(data.stats.all) || 0,
+            PUBLISHED: Number(data.stats.PUBLISHED) || 0,
+            DRAFT: Number(data.stats.DRAFT) || 0,
+            REJECTED: Number(data.stats.REJECTED) || 0,
+            ARCHIVED: Number(data.stats.ARCHIVED) || 0,
+          });
+        }
+
+        setPagination({
+          page: Number(data.pagination?.page) || page,
+          limit: Number(data.pagination?.limit) || PAGE_SIZE,
+          total: Number(data.pagination?.total) || 0,
+          totalPages: Number(data.pagination?.totalPages) || 0,
+          hasNextPage: Boolean(data.pagination?.hasNextPage),
+          hasPreviousPage: Boolean(data.pagination?.hasPreviousPage),
+        });
+      } catch (err) {
+        console.error("My listings error:", err);
+        setError(err.message || "Unable to load your listings.");
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [activeFilter, search, page]
+  );
+
+  useEffect(() => {
+    loadProperties();
+  }, [loadProperties]);
+
+  // Fetch only this verified agent's authorized repost records.
+  const loadAgentReposts = useCallback(async () => {
+    if (currentUser?.role !== "AGENT") {
+      return;
+    }
+
+    setAgentRepostsLoading(true);
+    setAgentRepostsError("");
+
+    try {
+      const response = await fetch(`${API_URL}/api/agent-reposts/mine`, {
+        method: "GET",
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+        },
+        cache: "no-store",
+      });
+
+      const data = await readResponse(response);
+
+      const reposts = Array.isArray(data.reposts) ? data.reposts : [];
+
+      setAgentReposts(
+        reposts.map((repost) => ({
+          ...repost,
+          sourceType: "AGENT_REPOST",
+        }))
+      );
+
+      setAgentRepostStats({
+        all: Number(data.stats?.all) || reposts.length,
+        APPROVED: Number(data.stats?.APPROVED) || 0,
+        DRAFT: Number(data.stats?.DRAFT) || 0,
+        PENDING_REVIEW: Number(data.stats?.PENDING_REVIEW) || 0,
+        REJECTED: Number(data.stats?.REJECTED) || 0,
+        ARCHIVED: Number(data.stats?.ARCHIVED) || 0,
+      });
+    } catch (err) {
+      console.error("Agent reposts error:", err);
+      setAgentRepostsError(
+        err.message || "Unable to load your agent reposts."
+      );
+    } finally {
+      setAgentRepostsLoading(false);
+    }
+  }, [currentUser?.role]);
+
+  useEffect(() => {
+    if (authLoading) return;
+
+    if (currentUser?.role === "AGENT") {
+      loadAgentReposts();
+    } else {
+      setAgentReposts([]);
+      setAgentRepostsLoading(false);
+      setAgentRepostsError("");
+    }
+  }, [authLoading, currentUser?.role, loadAgentReposts]);
+
+  useEffect(() => {
+    console.log("Dashboard current user:", currentUser);
+    console.log("Dashboard user role:", currentUser?.role);
+  }, [currentUser]);
+
+  // Change status filter.
+  const handleFilterChange = (filter) => {
+    setActiveFilter(filter);
+    setPage(1);
+  };
+
+  // Clear search.
+  const clearSearch = () => {
+    setSearchInput("");
+    setSearch("");
+    setPage(1);
+  };
+
+  const activeFilterLabel =
+    activeFilter === "all"
+      ? "All properties"
+      : `${activeFilter.charAt(0)}${activeFilter.slice(1).toLowerCase()} properties`;
+
+  return (
+    <div className="space-y-7">
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#c9a227]">
+            Property management
+          </p>
+
+          <h2 className="mt-2 text-2xl font-extrabold text-[#01163f] dark:text-white sm:text-3xl">
+            My Listings
+          </h2>
+
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            Manage and monitor the properties you have listed on TALPLACE.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => { loadProperties(true); if (currentUser?.role === "AGENT") loadAgentReposts(); }}
+            disabled={refreshing || loading}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <RefreshCw
+              size={17}
+              className={refreshing ? "animate-spin" : ""}
+            />
+            Refresh
+          </button>
+
+          <Link
+            href="/properties/create"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#01163f] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#034361] dark:bg-[#c9a227] dark:text-[#01163f]"
+          >
+            <Plus size={18} />
+            Add property
+          </Link>
+        </div>
+      </div>
+
+      {/* Error */}
+      {error && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+          <div className="flex items-center gap-2">
+            <AlertCircle size={19} />
+            {error}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => loadProperties()}
+            className="font-semibold underline"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+
+      {/* Summary cards */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+        {statusCards.map(
+          ({ id, label, icon: Icon, color, background }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => handleFilterChange(id)}
+              className={`rounded-2xl border p-4 text-left transition ${activeFilter === id
+                ? "border-[#c9a227] ring-1 ring-[#c9a227]/30"
+                : "border-slate-200 hover:border-slate-300 dark:border-slate-700"
+                } bg-white dark:bg-[#131e30]`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div
+                  className={`flex h-10 w-10 items-center justify-center rounded-xl ${background}`}
+                >
+                  <Icon size={20} className={color} />
+                </div>
+
+                {activeFilter === id && (
+                  <CheckCircle2
+                    size={17}
+                    className="text-[#c9a227]"
+                  />
+                )}
+              </div>
+
+              <p className="mt-4 text-2xl font-extrabold text-[#01163f] dark:text-white">
+                {loading ? "—" : counts[id]}
+              </p>
+
+              <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                {label}
+              </p>
+            </button>
+          )
+        )}
+      </div>
+
+
+
+      {/* AGENT MARKETING AUTHORIZATIONS */}
+      {!authLoading && (
+        currentUser?.role === "AGENT" ? (
+          <div className="rounded-xl border border-[#c9a227] bg-white p-5 dark:bg-[#131e30]">
+            <AgentMarketingAuthorizations />
+          </div>
+        ) : null
+      )}
+
+
+
+      {/* MY AGENT REPOSTS - separate from owner property listings */}
+      {!authLoading && currentUser?.role === "AGENT" && (
+        <section className="rounded-2xl border border-[#c9a227]/50 bg-white p-5 dark:bg-[#131e30]">
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                My Agent Reposts
+              </h3>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Manage the separate copies of properties you are authorized to market.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={loadAgentReposts}
+              disabled={agentRepostsLoading}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <RefreshCw
+                size={15}
+                className={agentRepostsLoading ? "animate-spin" : ""}
+              />
+              Refresh reposts
+            </button>
+          </div>
+
+          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {[
+              ["Total", agentRepostStats.all],
+              ["Approved", agentRepostStats.APPROVED],
+              ["Drafts", agentRepostStats.DRAFT],
+              ["Pending review", agentRepostStats.PENDING_REVIEW],
+              ["Rejected", agentRepostStats.REJECTED],
+              ["Archived", agentRepostStats.ARCHIVED],
+            ].map(([label, value]) => (
+              <div
+                key={label}
+                className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"
+              >
+                <p className="text-xl font-extrabold text-[#01163f] dark:text-white">
+                  {agentRepostsLoading ? "—" : value}
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {label}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {agentRepostsError ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+              <p>{agentRepostsError}</p>
+              <button
+                type="button"
+                onClick={loadAgentReposts}
+                className="mt-2 font-semibold underline"
+              >
+                Try again
+              </button>
+            </div>
+          ) : agentRepostsLoading ? (
+            <PropertyList
+              properties={[]}
+              loading={true}
+              onRefresh={loadAgentReposts}
+            />
+          ) : agentReposts.length > 0 ? (
+            <PropertyList
+              properties={agentReposts}
+              loading={false}
+              onRefresh={loadAgentReposts}
+            />
+          ) : (
+            <div className="rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center dark:border-slate-700">
+              <Building2
+                size={34}
+                className="mx-auto text-slate-300 dark:text-slate-600"
+              />
+              <p className="mt-3 font-semibold text-[#01163f] dark:text-white">
+                No agent reposts yet
+              </p>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Once you create a repost from an authorized property, it will appear here.
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Search and property list */}
+      <div className="border-t border-slate-100 pt-6 dark:border-slate-700">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+              {activeFilterLabel}
+            </h3>
+
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              {loading
+                ? "Loading your properties..."
+                : `${pagination.total} ${pagination.total === 1 ? "property" : "properties"
+                } found`}
+            </p>
+          </div>
+
+          {activeFilter !== "all" && (
+            <button
+              type="button"
+              onClick={() => handleFilterChange("all")}
+              className="text-sm font-semibold text-[#034361] hover:text-[#c9a227] dark:text-slate-300"
+            >
+              Clear filter
+            </button>
+          )}
+        </div>
+
+        {/* Search input */}
+        <div className="mb-5">
+          <div className="relative max-w-xl">
+            <Search
+              size={19}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search by property title, address or location..."
+              className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-12 pr-11 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#c9a227] focus:ring-2 focus:ring-[#c9a227]/20 dark:border-slate-700 dark:bg-[#131e30] dark:text-white"
+            />
+
+            {searchInput && (
+              <button
+                type="button"
+                onClick={clearSearch}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
+              >
+                <X size={17} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <PropertyList
+          properties={properties}
+          loading={loading}
+          onRefresh={() => loadProperties(true)}
+        />
+
+        {/* Pagination */}
+        {!loading && !error && pagination.totalPages > 1 && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Page {pagination.page} of {pagination.totalPages}
+              {" · "}
+              {pagination.total} total
+            </p>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={!pagination.hasPreviousPage || loading}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <ChevronLeft size={17} />
+                Previous
+              </button>
+
+              <button
+                type="button"
+                disabled={!pagination.hasNextPage || loading}
+                onClick={() => setPage((current) => current + 1)}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#01163f] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#034361] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-[#c9a227] dark:text-[#01163f]"
+              >
+                Next
+                <ChevronRight size={17} />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Review notice */}
+      <div className="flex items-start gap-2 rounded-xl bg-slate-50 p-4 text-xs leading-5 text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+        <ArrowUpRight size={16} className="mt-0.5 shrink-0" />
+        Property changes may require review before they appear publicly on
+        TALPLACE.
+      </div>
+    </div>
+  );
+}

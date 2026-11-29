@@ -1,0 +1,925 @@
+
+require("dotenv").config({
+  path: require("path").resolve(__dirname, "../../.env.local"),
+});
+
+const express = require("express");
+const path = require("path");
+const crypto = require("crypto");
+const mime = require("mime-types");
+const { Readable } = require("stream");
+
+const pool = require("../db/pool.cjs");
+const cloudinary = require("../config/cloudinary.cjs");
+
+const app = express();
+
+const PORT = process.env.TOUR_VIEWER_PORT || 5001;
+const TOUR_PIN_SECRET = process.env.TOUR_PIN_SECRET;
+
+// =====================================================
+// SECURITY SETTINGS
+// =====================================================
+
+app.disable("x-powered-by");
+
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  next();
+});
+
+// Allow requests from the TALPLACE frontend.
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+].filter(Boolean);
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+
+  if (origin && allowedOrigins.includes(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Vary", "Origin");
+  }
+
+  if (req.method === "OPTIONS") {
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader(
+      "Access-Control-Allow-Headers",
+      "Authorization, Content-Type"
+    );
+    return res.status(204).end();
+  }
+
+  next();
+});
+
+// =====================================================
+// HASH AND COOKIE HELPERS
+// =====================================================
+
+function getTourHash(value) {
+  if (!TOUR_PIN_SECRET) {
+    throw new Error("TOUR_PIN_SECRET is not configured.");
+  }
+
+  return crypto
+    .createHmac("sha256", TOUR_PIN_SECRET)
+    .update(value)
+    .digest("hex");
+}
+
+function getTourCookie(req) {
+  const cookieHeader = req.headers.cookie || "";
+
+  const cookie = cookieHeader
+    .split(";")
+    .map((item) => item.trim())
+    .find((item) => item.startsWith("talplace_tour_session="));
+
+  if (!cookie) return null;
+
+  try {
+    return decodeURIComponent(
+      cookie.substring("talplace_tour_session=".length)
+    );
+  } catch {
+    return null;
+  }
+}
+
+function isSafeAssetPath(filePath) {
+  if (
+    !filePath ||
+    filePath.includes("\\") ||
+    filePath.includes("\0") ||
+    filePath.startsWith("/")
+  ) {
+    return false;
+  }
+
+  const segments = filePath.split("/");
+
+  return !segments.some(
+    (segment) =>
+      !segment ||
+      segment === "." ||
+      segment === ".."
+  );
+}
+
+// =====================================================
+// ACTIVE TOUR SESSION VALIDATION
+// =====================================================
+
+async function requireActiveTourSession(req, res, next) {
+  try {
+    const propertyId = req.params.propertyId;
+    const token = getTourCookie(req);
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "Tour session required.",
+      });
+    }
+
+    const tokenHash = getTourHash(token);
+
+    const result = await pool.query(
+      `
+      SELECT
+        s."id",
+        s."propertyId",
+        s."expiresAt",
+        v."tourStorageKey",
+        v."tourManifest",
+        v."tourEntryFile",
+        v."isEnabled"
+      FROM public."PropertyTourSession" s
+      INNER JOIN public."PropertyVirtualTour" v
+        ON v."propertyId" = s."propertyId"
+      WHERE s."propertyId" = $1
+        AND s."tokenHash" = $2
+        AND s."revokedAt" IS NULL
+        AND s."expiresAt" > NOW()
+        AND v."isEnabled" = TRUE
+        AND v."tourStorageKey" IS NOT NULL
+      LIMIT 1
+      `,
+      [propertyId, tokenHash]
+    );
+
+    if (!result.rows.length) {
+      return res.status(403).json({
+        success: false,
+        message: "Tour session is invalid or has expired.",
+      });
+    }
+
+    req.tourSession = result.rows[0];
+
+    next();
+  } catch (error) {
+    console.error("Tour session validation error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to validate tour session.",
+    });
+  }
+}
+
+// =====================================================
+// HEALTH CHECK
+// =====================================================
+
+app.get("/health", (req, res) => {
+  res.json({
+    success: true,
+    service: "TALPLACE Virtual Tour Viewer",
+  });
+});
+
+// =====================================================
+// EXCHANGE BEARER TOKEN FOR HTTPONLY COOKIE
+// =====================================================
+
+app.post("/session/:propertyId", async (req, res) => {
+  try {
+    const propertyId = req.params.propertyId;
+    const authorization = req.headers.authorization || "";
+
+    const token = authorization.startsWith("Bearer ")
+      ? authorization.slice(7).trim()
+      : null;
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "Tour session token is required.",
+      });
+    }
+
+    const tokenHash = getTourHash(token);
+
+    const result = await pool.query(
+      `
+      SELECT s."expiresAt"
+      FROM public."PropertyTourSession" s
+      INNER JOIN public."PropertyVirtualTour" v
+        ON v."propertyId" = s."propertyId"
+      WHERE s."propertyId" = $1
+        AND s."tokenHash" = $2
+        AND s."revokedAt" IS NULL
+        AND s."expiresAt" > NOW()
+        AND v."isEnabled" = TRUE
+        AND v."tourStorageKey" IS NOT NULL
+      LIMIT 1
+      `,
+      [propertyId, tokenHash]
+    );
+
+    if (!result.rows.length) {
+      return res.status(403).json({
+        success: false,
+        message: "Tour session is invalid or expired.",
+      });
+    }
+
+    const expiresAt = new Date(result.rows[0].expiresAt);
+    const remainingMs = expiresAt.getTime() - Date.now();
+
+    res.cookie("talplace_tour_session", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: `/tour/${encodeURIComponent(propertyId)}`,
+      maxAge: remainingMs,
+    });
+
+    return res.json({
+      success: true,
+      message: "Tour session established.",
+    });
+  } catch (error) {
+    console.error("Tour session exchange error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to establish tour session.",
+    });
+  }
+});
+
+// =====================================================
+// PROTECTED MARZIPANO FILE DELIVERY
+// =====================================================
+
+
+// =====================================================
+// NATIVE PANORAMA VIEWER ASSETS
+// =====================================================
+
+app.use(
+  "/assets/pannellum",
+  express.static(
+    path.join(__dirname, "../../node_modules/pannellum/build"),
+    {
+      index: false,
+      fallthrough: false,
+      maxAge: "1d",
+    }
+  )
+);
+
+// =====================================================
+// PROTECTED NATIVE PANORAMA MANIFEST
+// GET /tour/:propertyId/panorama/manifest
+// =====================================================
+
+app.get(
+  "/tour/:propertyId/panorama/manifest",
+  requireActiveTourSession,
+  (req, res) => {
+    try {
+      const session = req.tourSession;
+      const manifest =
+        typeof session.tourManifest === "string"
+          ? JSON.parse(session.tourManifest)
+          : session.tourManifest;
+
+      if (
+        manifest?.type !== "PANORAMA" ||
+        !Array.isArray(manifest.scenes) ||
+        manifest.scenes.length === 0
+      ) {
+        return res.status(404).json({
+          success: false,
+          message: "Native panorama tour not found.",
+        });
+      }
+
+      const scenes = manifest.scenes.map((scene) => ({
+        id: scene.id,
+        title: scene.title,
+        width: scene.width,
+        height: scene.height,
+        initialView: scene.initialView,
+        hotspots: Array.isArray(scene.hotspots)
+          ? scene.hotspots
+          : [],
+      }));
+
+      res.setHeader("Cache-Control", "private, no-store");
+
+      return res.json({
+        success: true,
+        startSceneId: manifest.startSceneId,
+        scenes,
+      });
+    } catch (error) {
+      console.error("Panorama manifest error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to load panorama manifest.",
+      });
+    }
+  }
+);
+
+// =====================================================
+// PROTECTED NATIVE PANORAMA IMAGE DELIVERY
+// GET /tour/:propertyId/panorama/image/:sceneId
+// =====================================================
+
+app.get(
+  "/tour/:propertyId/panorama/image/:sceneId",
+  requireActiveTourSession,
+  async (req, res) => {
+    try {
+      const session = req.tourSession;
+      const manifest =
+        typeof session.tourManifest === "string"
+          ? JSON.parse(session.tourManifest)
+          : session.tourManifest;
+
+      if (manifest?.type !== "PANORAMA" || !Array.isArray(manifest.scenes)) {
+        return res.status(404).send("Panorama tour not found.");
+      }
+
+      const scene = manifest.scenes.find(
+        (item) => item.id === req.params.sceneId
+      );
+
+      const asset = scene?.image;
+
+      if (!asset?.publicId || asset.resourceType !== "image") {
+        return res.status(404).send("Panorama image not found.");
+      }
+
+      const downloadUrl = cloudinary.utils.private_download_url(
+        asset.publicId,
+        asset.format || null,
+        {
+          resource_type: "image",
+          type: "authenticated",
+          expires_at: Math.floor(Date.now() / 1000) + 300,
+        }
+      );
+
+      const upstream = await fetch(downloadUrl);
+
+      if (!upstream.ok || !upstream.body) {
+        console.error(
+          "Cloudinary panorama request failed:",
+          upstream.status,
+          req.params.sceneId
+        );
+
+        return res.status(502).send("Unable to load panorama image.");
+      }
+
+      res.setHeader(
+        "Content-Type",
+        mime.lookup(`panorama.${asset.format || "jpg"}`) ||
+          "application/octet-stream"
+      );
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("Content-Disposition", "inline");
+
+      if (req.method === "HEAD") {
+        await upstream.body.cancel();
+        return res.status(200).end();
+      }
+
+      Readable.fromWeb(upstream.body).pipe(res);
+    } catch (error) {
+      console.error("Protected panorama image error:", error);
+
+      if (!res.headersSent) {
+        return res.status(500).send("Unable to deliver panorama image.");
+      }
+
+      res.destroy(error);
+    }
+  }
+);
+
+// =====================================================
+// PROTECTED NATIVE PANORAMA VIEWER
+// GET /tour/:propertyId/panorama/
+// =====================================================
+
+app.get(
+  "/tour/:propertyId/panorama/",
+  requireActiveTourSession,
+  (req, res) => {
+    const propertyId = JSON.stringify(req.params.propertyId).replace(
+      /</g,
+      "\\u003c"
+    );
+
+    res.setHeader("Cache-Control", "private, no-store");
+    res.type("html");
+
+    return res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>TALPLACE 360 Virtual Tour</title>
+  <link rel="stylesheet" href="/assets/pannellum/pannellum.css">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #111; }
+    #panorama { width: 100%; height: 100%; }
+    #tour-status {
+      position: absolute; z-index: 20; top: 16px; left: 16px;
+      padding: 10px 14px; border-radius: 6px;
+      background: rgba(0,0,0,.72); color: white;
+      font: 14px Arial, sans-serif;
+    }
+
+    #room-navigation {
+      position: absolute; z-index: 15; top: 16px; right: 16px;
+      width: min(230px, calc(100vw - 32px));
+      padding: 10px; border-radius: 10px;
+      background: rgba(0,0,0,.78); color: white;
+      font: 13px Arial, sans-serif;
+    }
+
+    #room-navigation label {
+      display: block; margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    #room-selector {
+      width: 100%; padding: 10px;
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 7px; background: #172033;
+      color: white; font-size: 13px;
+    }
+
+    #tour-controls {
+      position: absolute; z-index: 15;
+      left: 50%; bottom: 22px;
+      transform: translateX(-50%);
+      display: flex; flex-direction: column;
+      align-items: center; gap: 8px;
+      padding: 12px; border-radius: 14px;
+      background: rgba(0,0,0,.72);
+      backdrop-filter: blur(8px);
+    }
+
+    .tour-control-row {
+      display: flex; align-items: center;
+      justify-content: center; gap: 8px;
+    }
+
+    .tour-control {
+      width: 46px; height: 42px;
+      display: inline-flex; align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 9px;
+      background: #172033; color: white;
+      font-size: 20px; font-weight: 700;
+      cursor: pointer; touch-action: manipulation;
+    }
+
+    .tour-control:hover:not(:disabled) {
+      background: #28517d;
+    }
+
+    .tour-control:disabled {
+      opacity: .35; cursor: not-allowed;
+    }
+
+    .tour-control.primary {
+      background: #c9a227; color: #111827;
+      border-color: #c9a227;
+    }
+
+    .tour-control.primary:hover:not(:disabled) {
+      background: #e0b52d;
+    }
+
+    #tour-control-hint {
+      color: rgba(255,255,255,.75);
+      font: 10px Arial, sans-serif;
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      #tour-controls {
+        bottom: 12px; padding: 9px; gap: 6px;
+      }
+
+      .tour-control {
+        width: 42px; height: 40px;
+        font-size: 18px;
+      }
+
+      .tour-control-row { gap: 6px; }
+
+      #room-navigation {
+        top: 12px; right: 12px;
+        width: min(190px, calc(100vw - 24px));
+      }
+
+      #tour-status {
+        top: 12px; left: 12px;
+        max-width: 45vw; font-size: 11px;
+      }
+    }  </style>
+</head>
+<body>
+  <div id="tour-status">Loading your 360Â° tour...</div>
+  <div id="panorama"></div>
+
+  <div id="room-navigation">
+    <label for="room-selector">Explore rooms</label>
+    <select id="room-selector" aria-label="Choose a room">
+      <option value="">Loading rooms...</option>
+    </select>
+  </div>
+
+  <div id="tour-controls" aria-label="360 tour navigation">
+    <div class="tour-control-row">
+      <button type="button" class="tour-control"
+        id="look-up" aria-label="Look up" title="Look up">↑</button>
+    </div>
+
+    <div class="tour-control-row">
+      <button type="button" class="tour-control"
+        id="turn-left" aria-label="Turn left" title="Turn left">←</button>
+
+      <button type="button" class="tour-control primary"
+        id="move-back" aria-label="Previous connected room"
+        title="Previous connected room">↶</button>
+
+      <button type="button" class="tour-control primary"
+        id="move-forward" aria-label="Next connected room"
+        title="Next connected room">➜</button>
+
+      <button type="button" class="tour-control"
+        id="turn-right" aria-label="Turn right" title="Turn right">→</button>
+    </div>
+
+    <div class="tour-control-row">
+      <button type="button" class="tour-control"
+        id="look-down" aria-label="Look down" title="Look down">↓</button>
+    </div>
+
+    <div id="tour-control-hint">
+      Turn and look around · Move between connected rooms
+    </div>
+  </div>
+  <script src="/assets/pannellum/pannellum.js"></script>
+  <script>
+    (async function () {
+      const propertyId = ${propertyId};
+      const status = document.getElementById("tour-status");
+
+      try {
+        const response = await fetch(
+          "/tour/" + encodeURIComponent(propertyId) + "/panorama/manifest",
+          { credentials: "same-origin", cache: "no-store" }
+        );
+
+        if (!response.ok) {
+          throw new Error("Your tour session is invalid or the tour is unavailable.");
+        }
+
+        const data = await response.json();
+
+        if (!data.success || !Array.isArray(data.scenes) || !data.scenes.length) {
+          throw new Error("No panorama scenes are available.");
+        }
+
+        const scenes = {};
+
+        for (const scene of data.scenes) {
+          scenes[scene.id] = {
+            title: scene.title || "Room",
+            type: "equirectangular",
+            panorama:
+              "/tour/" + encodeURIComponent(propertyId) +
+              "/panorama/image/" + encodeURIComponent(scene.id),
+            autoLoad: true,
+            yaw: Number(scene.initialView?.yaw) || 0,
+            pitch: Number(scene.initialView?.pitch) || 0,
+            hfov: Number(scene.initialView?.hfov) || 100,
+            hotSpots: (Array.isArray(scene.hotspots) ? scene.hotspots : [])
+              .filter((hotspot) =>
+                hotspot &&
+                hotspot.type === "scene" &&
+                scenesTargetExists(data.scenes, hotspot.targetSceneId || hotspot.sceneId)
+              )
+              .map((hotspot) => ({
+                pitch: Number(hotspot.pitch) || 0,
+                yaw: Number(hotspot.yaw) || 0,
+                type: "scene",
+                text: hotspot.text || hotspot.label || "Explore next room",
+                sceneId: hotspot.targetSceneId || hotspot.sceneId
+              }))
+          };
+        }
+
+        if (!scenes[data.startSceneId]) {
+          throw new Error("The starting panorama scene is unavailable.");
+        }
+
+        window.talplacePanoramaViewer = pannellum.viewer("panorama", {
+          default: {
+            firstScene: data.startSceneId,
+            sceneFadeDuration: 700,
+            autoLoad: true
+          },
+          scenes
+        });
+
+        const viewer = window.talplacePanoramaViewer;
+        const roomSelector = document.getElementById("room-selector");
+        const sceneById = new Map(
+          data.scenes.map((scene) => [scene.id, scene])
+        );
+
+        const navigationHistory = [];
+        let previousSceneId = viewer.getScene();
+        let skipNextHistoryEntry = false;
+
+        // Populate the room selector using the available panorama scenes.
+        roomSelector.innerHTML = "";
+
+        for (const scene of data.scenes) {
+          const option = document.createElement("option");
+          option.value = scene.id;
+          option.textContent = scene.title || "Room";
+          roomSelector.appendChild(option);
+        }
+
+        function getCurrentScene() {
+          return viewer.getScene();
+        }
+
+        function updateNavigationControls() {
+          const currentScene = sceneById.get(getCurrentScene());
+
+          const connectedScenes = (currentScene?.hotspots || [])
+            .filter((hotspot) =>
+              hotspot &&
+              hotspot.type === "scene" &&
+              sceneById.has(hotspot.targetSceneId || hotspot.sceneId)
+            );
+
+          document.getElementById("move-forward").disabled =
+            connectedScenes.length === 0;
+
+          document.getElementById("move-back").disabled =
+            navigationHistory.length === 0;
+
+          roomSelector.value = getCurrentScene();
+        }
+
+        function angularDistance(first, second) {
+          return Math.abs(
+            ((first - second + 540) % 360) - 180
+          );
+        }
+
+        function moveToNextConnectedRoom() {
+          const currentScene = sceneById.get(getCurrentScene());
+
+          if (!currentScene) return;
+
+          const currentYaw = viewer.getYaw();
+
+          const candidates = (currentScene.hotspots || [])
+            .filter((hotspot) => {
+              const targetId = hotspot?.targetSceneId || hotspot?.sceneId;
+
+              return (
+                hotspot &&
+                hotspot.type === "scene" &&
+                sceneById.has(targetId)
+              );
+            })
+            .sort((first, second) =>
+              angularDistance(Number(first.yaw) || 0, currentYaw) -
+              angularDistance(Number(second.yaw) || 0, currentYaw)
+            );
+
+          if (!candidates.length) return;
+
+          const targetId =
+            candidates[0].targetSceneId || candidates[0].sceneId;
+
+          viewer.loadScene(targetId);
+        }
+
+        function moveToPreviousRoom() {
+          if (!navigationHistory.length) return;
+
+          const previousId = navigationHistory.pop();
+
+          if (!sceneById.has(previousId)) {
+            updateNavigationControls();
+            return;
+          }
+
+          skipNextHistoryEntry = true;
+          viewer.loadScene(previousId);
+          updateNavigationControls();
+        }
+
+        viewer.on("scenechange", (sceneId) => {
+          if (
+            previousSceneId &&
+            previousSceneId !== sceneId &&
+            !skipNextHistoryEntry
+          ) {
+            navigationHistory.push(previousSceneId);
+          }
+
+          skipNextHistoryEntry = false;
+          previousSceneId = sceneId;
+
+          updateNavigationControls();
+        });
+
+        // Room selector allows direct navigation to a listed panorama.
+        roomSelector.addEventListener("change", () => {
+          const targetId = roomSelector.value;
+
+          if (sceneById.has(targetId) && targetId !== getCurrentScene()) {
+            viewer.loadScene(targetId);
+          }
+        });
+
+        // Horizontal camera rotation.
+        document.getElementById("turn-left").addEventListener("click", () => {
+          viewer.setYaw(viewer.getYaw() - 15);
+        });
+
+        document.getElementById("turn-right").addEventListener("click", () => {
+          viewer.setYaw(viewer.getYaw() + 15);
+        });
+
+        // Vertical camera rotation.
+        document.getElementById("look-up").addEventListener("click", () => {
+          viewer.setPitch(Math.min(90, viewer.getPitch() + 15));
+        });
+
+        document.getElementById("look-down").addEventListener("click", () => {
+          viewer.setPitch(Math.max(-90, viewer.getPitch() - 15));
+        });
+
+        // Connected room navigation.
+        document.getElementById("move-forward").addEventListener(
+          "click",
+          moveToNextConnectedRoom
+        );
+
+        document.getElementById("move-back").addEventListener(
+          "click",
+          moveToPreviousRoom
+        );
+
+        updateNavigationControls();
+        status.style.display = "none";
+      } catch (error) {
+        status.textContent = error.message || "Unable to load the virtual tour.";
+      }
+
+      function scenesTargetExists(allScenes, targetId) {
+        return allScenes.some((scene) => scene.id === targetId);
+      }
+    })();
+  </script>
+</body>
+</html>`);
+  }
+);
+app.use(
+  "/tour/:propertyId",
+  (req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      return res.status(405).send("Method not allowed.");
+    }
+
+    next();
+  },
+  requireActiveTourSession,
+  async (req, res) => {
+    try {
+      const session = req.tourSession;
+
+      let assetPath;
+
+      try {
+        assetPath =
+          req.path === "/" || req.path === ""
+            ? session.tourEntryFile
+            : decodeURIComponent(req.path.slice(1));
+      } catch {
+        return res.status(400).send("Invalid tour asset path.");
+      }
+
+      if (!isSafeAssetPath(assetPath)) {
+        return res.status(400).send("Invalid tour asset path.");
+      }
+
+      const manifest =
+        typeof session.tourManifest === "string"
+          ? JSON.parse(session.tourManifest)
+          : session.tourManifest;
+
+      const asset = manifest?.[assetPath];
+
+      if (!asset || !asset.publicId || !asset.resourceType) {
+        return res.status(404).send("Tour asset not found.");
+      }
+
+      const expiresAt = Math.floor(Date.now() / 1000) + 300;
+
+      const downloadUrl = cloudinary.utils.private_download_url(
+        asset.publicId,
+        asset.format || null,
+        {
+          resource_type: asset.resourceType,
+          type: "authenticated",
+          expires_at: expiresAt,
+        }
+      );
+
+      const upstream = await fetch(downloadUrl);
+
+      if (!upstream.ok || !upstream.body) {
+        console.error(
+          "Cloudinary tour asset request failed:",
+          upstream.status,
+          assetPath
+        );
+
+        return res.status(502).send("Unable to load tour asset.");
+      }
+
+      res.setHeader(
+        "Content-Type",
+        mime.lookup(assetPath) || "application/octet-stream"
+      );
+
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("Content-Disposition", "inline");
+
+      if (req.method === "HEAD") {
+        await upstream.body.cancel();
+        return res.status(200).end();
+      }
+
+      Readable.fromWeb(upstream.body).pipe(res);
+
+    } catch (error) {
+      console.error("Protected tour asset error:", error);
+
+      if (!res.headersSent) {
+        return res.status(500).send("Unable to deliver tour asset.");
+      }
+
+      res.destroy(error);
+    }
+  }
+);
+
+
+// =====================================================
+// VIEWER HOME
+// =====================================================
+
+app.get("/", (req, res) => {
+  res.status(200).send(
+    "TALPLACE Virtual Tour Viewer is running."
+  );
+});
+
+// =====================================================
+// START SERVER
+// =====================================================
+
+app.listen(PORT, () => {
+  console.log(
+    `TALPLACE Tour Viewer running at http://localhost:${PORT}`
+  );
+});
+
+module.exports = app;
+

@@ -1,26 +1,780 @@
+
 @import "tailwindcss";
 
+/* Tailwind CSS 4: enable class-based dark mode */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
+  --surface: #ffffff;
+  --muted-background: #f5f8fa;
+  --border-color: #e2e8f0;
+}
+
+html.dark {
+  color-scheme: dark;
+  --background: #0b1220;
+  --foreground: #ededed;
+  --surface: #131e30;
+  --muted-background: #0b1220;
+  --border-color: #334155;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-poppins);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  min-height: 100%;
+  background: var(--background);
 }
 
 body {
+  min-height: 100vh;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: inherit;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+html.dark body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+
+
+/* =========================================================
+   MIDDLE PROMOTION — SLIDE
+========================================================= */
+
+@keyframes promo-content {
+    0% {
+        opacity: 0;
+        transform: translateX(70px);
+    }
+
+    12% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+    78% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateX(-70px);
+    }
+}
+
+.animate-promo-content {
+    animation: promo-content 4.5s ease-in-out both;
+}
+
+
+/* =========================================================
+   LOGO — POP OUT
+========================================================= */
+
+@keyframes logo-pop {
+    0% {
+        opacity: 0;
+        transform: scale(0.72);
+    }
+
+    12% {
+        opacity: 1;
+        transform: scale(1.12);
+    }
+
+    20% {
+        transform: scale(0.96);
+    }
+
+    28% {
+        transform: scale(1.04);
+    }
+
+    36%,
+    78% {
+        transform: scale(1);
+    }
+
+    88% {
+        transform: scale(1.04);
+    }
+
+    94% {
+        transform: scale(0.98);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+.animate-logo-pop {
+    transform-origin: center;
+    animation: logo-pop 4.5s ease-in-out infinite;
+}
+
+
+/* =========================================================
+   LOGO ICON
+========================================================= */
+
+@keyframes logo-icon {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+
+    15% {
+        transform: rotate(-8deg);
+    }
+
+    25% {
+        transform: rotate(8deg);
+    }
+
+    35% {
+        transform: rotate(0deg);
+    }
+
+    80% {
+        transform: rotate(0deg);
+    }
+
+    90% {
+        transform: rotate(-5deg);
+    }
+}
+
+.animate-logo-icon {
+    animation: logo-icon 4.5s ease-in-out infinite;
+}
+
+
+/* =========================================================
+   LOGO RING
+========================================================= */
+
+@keyframes logo-ring {
+    0%,
+    100% {
+        opacity: 0;
+        transform: scale(0.85);
+    }
+
+    15% {
+        opacity: 0.8;
+        transform: scale(1.15);
+    }
+
+    30%,
+    70% {
+        opacity: 0;
+        transform: scale(1.3);
+    }
+
+    85% {
+        opacity: 0.5;
+        transform: scale(1.08);
+    }
+}
+
+.animate-logo-ring {
+    animation: logo-ring 4.5s ease-out infinite;
+}
+
+
+/* =========================================================
+   LOGO GLOW
+========================================================= */
+
+@keyframes logo-glow {
+    0%,
+    100% {
+        opacity: 0.2;
+        transform: translate(-50%, -50%) scale(0.8);
+    }
+
+    20% {
+        opacity: 0.8;
+        transform: translate(-50%, -50%) scale(1.2);
+    }
+
+    40%,
+    75% {
+        opacity: 0.25;
+        transform: translate(-50%, -50%) scale(1);
+    }
+
+    90% {
+        opacity: 0.7;
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+}
+
+.animate-logo-glow {
+    animation: logo-glow 4.5s ease-in-out infinite;
+}
+
+
+/* =========================================================
+   NUMBER SECTION — POP
+========================================================= */
+
+@keyframes number-pop {
+    0% {
+        opacity: 0;
+        transform: scale(0.7);
+    }
+
+    10% {
+        opacity: 1;
+        transform: scale(1.12);
+    }
+
+    18% {
+        transform: scale(0.94);
+    }
+
+    26% {
+        transform: scale(1.05);
+    }
+
+    34%,
+    75% {
+        transform: scale(1);
+    }
+
+    84% {
+        transform: scale(1.05);
+    }
+
+    91% {
+        transform: scale(0.98);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+.animate-number-pop {
+    animation: number-pop 4.5s ease-in-out infinite;
+    transform-origin: center;
+}
+
+
+/* =========================================================
+   PHONE NUMBER EMPHASIS
+========================================================= */
+
+@keyframes phone-pulse {
+    0%,
+    100% {
+        transform: scale(1);
+        letter-spacing: 0.04em;
+    }
+
+    12% {
+        transform: scale(1.08);
+        letter-spacing: 0.07em;
+    }
+
+    22% {
+        transform: scale(0.98);
+    }
+
+    30% {
+        transform: scale(1);
+        letter-spacing: 0.04em;
+    }
+
+    75% {
+        transform: scale(1);
+    }
+
+    88% {
+        transform: scale(1.05);
+    }
+
+    94% {
+        transform: scale(0.99);
+    }
+}
+
+.animate-phone-pulse {
+    animation: phone-pulse 4.5s ease-in-out infinite;
+}
+
+
+/* =========================================================
+   CHECK ICON
+========================================================= */
+
+@keyframes check-pop {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    12% {
+        transform: scale(1.25);
+    }
+
+    20% {
+        transform: scale(0.9);
+    }
+
+    28% {
+        transform: scale(1.08);
+    }
+
+    36% {
+        transform: scale(1);
+    }
+}
+
+.animate-check-pop {
+    animation: check-pop 4.5s ease-in-out infinite;
+}
+
+
+/* =========================================================
+   NUMBER SECTION GLOW
+========================================================= */
+
+@keyframes number-glow {
+    0%,
+    100% {
+        opacity: 0;
+    }
+
+    15% {
+        opacity: 0.8;
+    }
+
+    30% {
+        opacity: 0;
+    }
+
+    80% {
+        opacity: 0;
+    }
+
+    90% {
+        opacity: 0.6;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}
+
+.animate-number-glow {
+    animation: number-glow 4.5s ease-in-out infinite;
+}
+
+
+/* =========================================================
+   NUMBER DECORATIVE CIRCLE
+========================================================= */
+
+@keyframes number-orbit {
+    0%,
+    100% {
+        transform: translate(0, 0) rotate(0deg);
+        opacity: 0.2;
+    }
+
+    25% {
+        transform: translate(-5px, 5px) rotate(90deg);
+        opacity: 0.5;
+    }
+
+    50% {
+        transform: translate(-2px, 8px) rotate(180deg);
+        opacity: 0.2;
+    }
+
+    75% {
+        transform: translate(4px, 3px) rotate(270deg);
+        opacity: 0.5;
+    }
+}
+
+.animate-number-orbit {
+    animation: number-orbit 6s ease-in-out infinite;
+}
+
+
+/* =========================================================
+   FLOATING DECORATIVE OBJECTS
+========================================================= */
+
+@keyframes promo-float {
+    0%,
+    100% {
+        transform: translateY(0) scale(1);
+        opacity: 0.4;
+    }
+
+    50% {
+        transform: translateY(-8px) scale(1.2);
+        opacity: 0.8;
+    }
+}
+
+@keyframes promo-float-delay {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(7px);
+    }
+}
+
+@keyframes promo-float-slow {
+    0%,
+    100% {
+        transform: translateY(0) rotate(0deg);
+    }
+
+    50% {
+        transform: translateY(-10px) rotate(180deg);
+    }
+}
+
+.animate-promo-float {
+    animation: promo-float 3s ease-in-out infinite;
+}
+
+.animate-promo-float-delay {
+    animation: promo-float-delay 4s ease-in-out infinite;
+}
+
+.animate-promo-float-slow {
+    animation: promo-float-slow 5s ease-in-out infinite;
+}
+
+
+/* =========================================================
+   SPARKLE
+========================================================= */
+
+@keyframes sparkle {
+    0%,
+    100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 0.8;
+    }
+
+    50% {
+        transform: scale(1.3) rotate(20deg);
+        opacity: 1;
+    }
+}
+
+.animate-sparkle {
+    animation: sparkle 2s ease-in-out infinite;
+}
+
+
+/* =========================================================
+   IMAGE SHINE
+========================================================= */
+
+@keyframes promo-shine {
+    0% {
+        transform: translateX(-120%);
+    }
+
+    100% {
+        transform: translateX(120%);
+    }
+}
+
+.animate-promo-shine {
+    animation: promo-shine 2.5s ease-in-out infinite;
+}
+
+
+
+
+/* =========================================================
+   HOMEBAZE — DARK MODE COMPATIBILITY
+   Keep this section at the bottom of globals.css.
+========================================================= */
+
+html.dark .bg-white,
+html.dark [class~="bg-[#ffffff]"] {
+  background-color: #131e30 !important;
+}
+
+html.dark [class~="bg-[#f5f8fa]"],
+html.dark [class~="bg-[#eef3f5]"],
+html.dark [class~="bg-slate-50"] {
+  background-color: #0b1220 !important;
+}
+
+html.dark [class~="bg-slate-100"] {
+  background-color: #1e293b !important;
+}
+
+html.dark [class~="text-[#01163f]"],
+html.dark [class~="text-[#034361]"] {
+  color: #e2e8f0 !important;
+}
+
+html.dark [class~="text-slate-900"],
+html.dark [class~="text-slate-800"],
+html.dark [class~="text-slate-700"],
+html.dark [class~="text-gray-900"],
+html.dark [class~="text-gray-800"] {
+  color: #e2e8f0 !important;
+}
+
+html.dark [class~="text-slate-600"],
+html.dark [class~="text-slate-500"],
+html.dark [class~="text-slate-400"],
+html.dark [class~="text-gray-600"],
+html.dark [class~="text-gray-500"] {
+  color: #a8b5c7 !important;
+}
+
+html.dark [class~="border-[#e1e9ee]"],
+html.dark [class~="border-[#dce5ea]"],
+html.dark [class~="border-slate-200"],
+html.dark [class~="border-slate-100"],
+html.dark [class~="border-slate-300"] {
+  border-color: #334155 !important;
+}
+
+/* Preserve the HomeBaze gold accent */
+html.dark [class~="text-[#c9a227]"] {
+  color: #e4c45c;
+}
+
+/* Form controls */
+html.dark input,
+html.dark textarea,
+html.dark select {
+  color: #e2e8f0;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #94a3b8;
+}
+
+html.dark input,
+html.dark textarea,
+html.dark select {
+  border-color: #475569;
+}
+
+html.dark input:focus,
+html.dark textarea:focus,
+html.dark select:focus {
+  border-color: #c9a227;
+}
+
+/* Respect accessibility preferences */
+@media (prefers-reduced-motion: reduce) {
+  body {
+    transition: none;
+  }
+}
+
+
+
+
+/* =========================================
+   HOMEBAZE AGENT PROFILE — DARK MODE
+========================================= */
+
+.dark .agent-profile-page {
+  background-color: #071321 !important;
+  color: #e2e8f0;
+}
+
+/* Main cards and panels */
+.dark .agent-profile-page [class~="bg-white"],
+.dark .agent-profile-modal [class~="bg-white"] {
+  background-color: #101f30 !important;
+}
+
+/* Light backgrounds */
+.dark .agent-profile-page [class~="bg-[#f6f8fa]"],
+.dark .agent-profile-modal [class~="bg-[#f6f8fa]"] {
+  background-color: #071321 !important;
+}
+
+.dark .agent-profile-page [class~="bg-slate-50"],
+.dark .agent-profile-modal [class~="bg-slate-50"] {
+  background-color: #162638 !important;
+}
+
+.dark .agent-profile-page [class~="bg-slate-100"],
+.dark .agent-profile-modal [class~="bg-slate-100"] {
+  background-color: #203246 !important;
+}
+
+/* Text colours */
+.dark .agent-profile-page [class~="text-[#172344]"],
+.dark .agent-profile-modal [class~="text-[#172344]"] {
+  color: #edf4fc !important;
+}
+
+.dark .agent-profile-page [class~="text-slate-600"],
+.dark .agent-profile-modal [class~="text-slate-600"] {
+  color: #c0ccda !important;
+}
+
+.dark .agent-profile-page [class~="text-slate-500"],
+.dark .agent-profile-modal [class~="text-slate-500"] {
+  color: #a6b5c7 !important;
+}
+
+.dark .agent-profile-page [class~="text-slate-400"],
+.dark .agent-profile-modal [class~="text-slate-400"] {
+  color: #91a3b8 !important;
+}
+
+/* Borders and separators */
+.dark .agent-profile-page [class~="border-slate-200"],
+.dark .agent-profile-modal [class~="border-slate-200"],
+.dark .agent-profile-page [class~="border-slate-100"],
+.dark .agent-profile-modal [class~="border-slate-100"] {
+  border-color: #293b4f !important;
+}
+
+/* Property review panels */
+.dark .agent-profile-page [class~="bg-[#FFF9E8]"] {
+  background-color: #3a3017 !important;
+}
+
+.dark .agent-profile-page [class~="bg-[#EFF8F3]"] {
+  background-color: #142f2d !important;
+}
+
+.dark .agent-profile-page [class~="text-[#034361]"] {
+  color: #75c5d6 !important;
+}
+
+/* Form fields */
+.dark .agent-profile-page input,
+.dark .agent-profile-page textarea,
+.dark .agent-profile-modal textarea {
+  background-color: #162638 !important;
+  color: #edf4fc !important;
+  border-color: #34485d !important;
+}
+
+.dark .agent-profile-page input::placeholder,
+.dark .agent-profile-page textarea::placeholder,
+.dark .agent-profile-modal textarea::placeholder {
+  color: #91a3b8 !important;
+}
+
+.dark .agent-profile-page input:focus,
+.dark .agent-profile-page textarea:focus,
+.dark .agent-profile-modal textarea:focus {
+  background-color: #101f30 !important;
+  border-color: #75c5d6 !important;
+}
+
+/* Hover states */
+.dark .agent-profile-page [class~="hover:bg-slate-50"]:hover,
+.dark .agent-profile-modal [class~="hover:bg-slate-50"]:hover {
+  background-color: #203246 !important;
+}
+
+.dark .agent-profile-page [class~="hover:bg-slate-100"]:hover {
+  background-color: #293b4f !important;
+}
+
+/* Modal content and message conversation */
+.dark .agent-profile-modal [class~="bg-black/60"] {
+  background-color: rgb(0 0 0 / 65%) !important;
+}
+
+/* Preserve branded navy sections and gold accents */
+.dark .agent-profile-page [class~="bg-[#081d4b]"],
+.dark .agent-profile-modal [class~="bg-[#081d4b]"] {
+  background-color: #081d4b !important;
+}
+
+.dark .agent-profile-page [class~="bg-[#034361]"],
+.dark .agent-profile-modal [class~="bg-[#034361]"] {
+  background-color: #034361 !important;
+}
+
+.dark .agent-profile-page [class~="bg-[#C9A227]"],
+.dark .agent-profile-modal [class~="bg-[#C9A227]"] {
+  background-color: #c9a227 !important;
+}
+
+/* Smooth theme transitions */
+.agent-profile-page section,
+.agent-profile-page article,
+.agent-profile-page input,
+.agent-profile-page textarea,
+.agent-profile-modal > div {
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
+}
+
+
+
+/* Hide the scrollbar in the admin sidebar */
+.admin-sidebar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.admin-sidebar::-webkit-scrollbar {
+  display: none;
+}
+
+
+
+
+@keyframes featureHomeSlideIn {
+    from {
+        opacity: 0;
+        transform: translateX(24px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.animate-feature-home {
+    animation: featureHomeSlideIn 650ms ease-in-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-feature-home {
+        animation: none;
+    }
 }

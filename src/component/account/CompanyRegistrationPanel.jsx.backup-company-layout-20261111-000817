@@ -1,0 +1,1239 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+    Building2,
+    Upload,
+    FileText,
+    RefreshCw,
+    LoaderCircle,
+    AlertCircle,
+    CheckCircle2,
+    Clock3,
+    XCircle,
+    ShieldCheck,
+} from "lucide-react";
+
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+
+const inputClass =
+    "w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#c9a227] focus:ring-2 focus:ring-[#c9a227]/20 dark:border-slate-600 dark:bg-[#0b1220] dark:text-white";
+
+const initialForm = {
+    name: "",
+    registrationNumber: "",
+    email: "",
+    phone: "",
+    website: "",
+    address: "",
+    city: "",
+    state: "",
+    country: "Nigeria",
+    description: "",
+};
+
+const statusStyles = {
+    PENDING_REVIEW: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
+    APPROVED: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
+    REJECTED: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
+    SUSPENDED: "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200",
+};
+
+function formatDate(value) {
+    if (!value) return "Not available";
+
+    const date = new Date(value);
+
+    return Number.isNaN(date.getTime())
+        ? "Not available"
+        : date.toLocaleDateString(undefined, {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+        });
+}
+
+function StatusIcon({ status }) {
+    if (status === "APPROVED") return <CheckCircle2 size={16} />;
+    if (status === "REJECTED") return <XCircle size={16} />;
+    if (status === "SUSPENDED") return <ShieldCheck size={16} />;
+    return <Clock3 size={16} />;
+}
+
+export default function CompanyRegistrationPanel() {
+    const [companies, setCompanies] = useState([]);
+    const [portfolioStats, setPortfolioStats] = useState({});
+    const [form, setForm] = useState(initialForm);
+    const [logo, setLogo] = useState(null);
+    const [certificate, setCertificate] = useState(null);
+    const [supportingProof, setSupportingProof] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState("");
+    const [success, setSuccess] = useState("");
+
+    const [eligibleProperties, setEligibleProperties] = useState([]);
+    const [incomingAuthorizations, setIncomingAuthorizations] = useState([]);
+    const [selectedCompanyId, setSelectedCompanyId] = useState("");
+    const [selectedPropertyId, setSelectedPropertyId] = useState("");
+    const [authorizationLoading, setAuthorizationLoading] = useState(false);
+    const [authorizationBusy, setAuthorizationBusy] = useState(false);
+    const [authorizationError, setAuthorizationError] = useState("");
+    const [authorizationSuccess, setAuthorizationSuccess] = useState("");
+
+    const loadCompanies = useCallback(async () => {
+        setLoading(true);
+        setError("");
+
+        try {
+            const response = await fetch(`${API_URL}/api/companies/mine`, {
+                method: "GET",
+                credentials: "include",
+                headers: { Accept: "application/json" },
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok || data.success === false) {
+                throw new Error(
+                    data.message || "Unable to load your companies."
+                );
+            }
+
+            const loadedCompanies = Array.isArray(data.companies)
+                ? data.companies
+                : [];
+
+            setCompanies(loadedCompanies);
+            setPortfolioStats({});
+
+            const approvedCompanies = loadedCompanies.filter(
+                (company) => company.status === "APPROVED" && company.slug
+            );
+
+            const stats = await Promise.all(
+                approvedCompanies.map(async (company) => {
+                    try {
+                        const portfolioResponse = await fetch(
+                            `${API_URL}/api/companies/public/${encodeURIComponent(company.slug)}?page=1&limit=1`,
+                            {
+                                method: "GET",
+                                cache: "no-store",
+                                headers: { Accept: "application/json" },
+                            }
+                        );
+
+                        const portfolioData = await portfolioResponse.json().catch(() => ({}));
+
+                        return {
+                            companyId: company.id,
+                            total: portfolioResponse.ok
+                                ? Number(portfolioData.pagination?.total || 0)
+                                : null,
+                        };
+                    } catch {
+                        return { companyId: company.id, total: null };
+                    }
+                })
+            );
+
+            setPortfolioStats(
+                Object.fromEntries(
+                    stats.map((item) => [item.companyId, item.total])
+                )
+            );
+        } catch (err) {
+            setError(err.message || "Unable to load your companies.");
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        Promise.resolve().then(() => loadCompanies());
+    }, [loadCompanies]);
+
+    const loadAuthorizationData = useCallback(async () => {
+        setAuthorizationLoading(true);
+        setAuthorizationError("");
+
+        try {
+            const [propertiesResponse, incomingResponse] = await Promise.all([
+                fetch(`${API_URL}/api/companies/eligible-properties`, {
+                    method: "GET",
+                    credentials: "include",
+                    headers: { Accept: "application/json" },
+                }),
+                fetch(`${API_URL}/api/companies/property-authorizations/incoming`, {
+                    method: "GET",
+                    credentials: "include",
+                    headers: { Accept: "application/json" },
+                }),
+            ]);
+
+            const [propertiesData, incomingData] = await Promise.all([
+                propertiesResponse.json().catch(() => ({})),
+                incomingResponse.json().catch(() => ({})),
+            ]);
+
+            if (!propertiesResponse.ok || propertiesData.success === false) {
+                throw new Error(
+                    propertiesData.message || "Unable to load eligible properties."
+                );
+            }
+
+            if (!incomingResponse.ok || incomingData.success === false) {
+                throw new Error(
+                    incomingData.message || "Unable to load incoming authorizations."
+                );
+            }
+
+            setEligibleProperties(
+                Array.isArray(propertiesData.properties)
+                    ? propertiesData.properties
+                    : []
+            );
+
+            setIncomingAuthorizations(
+                Array.isArray(incomingData.authorizations)
+                    ? incomingData.authorizations
+                    : []
+            );
+        } catch (err) {
+            setAuthorizationError(
+                err.message || "Unable to load company property authorizations."
+            );
+        } finally {
+            setAuthorizationLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        Promise.resolve().then(() => loadAuthorizationData());
+    }, [loadAuthorizationData]);
+
+    async function submitCompanyAuthorization() {
+        const company = companies.find(
+            (item) =>
+                item.id === selectedCompanyId &&
+                item.status === "APPROVED" &&
+                item.membershipRole === "OWNER"
+        );
+
+        const property = eligibleProperties.find(
+            (item) => item.id === selectedPropertyId
+        );
+
+        if (!company || !property) {
+            setAuthorizationError(
+                "Select an approved company you own and an eligible property."
+            );
+            return;
+        }
+
+        setAuthorizationBusy(true);
+        setAuthorizationError("");
+        setAuthorizationSuccess("");
+
+        try {
+            const isAgentRequest =
+                property.authorizationSource === "AGENT_REPRESENTATION";
+
+            const endpoint = isAgentRequest
+                ? `${API_URL}/api/companies/${company.id}/property-authorizations`
+                : `${API_URL}/api/companies/${company.id}/property-authorizations/direct-owner`;
+
+            const payload = isAgentRequest
+                ? {
+                    propertyId: property.id,
+                    representationAgreementId: property.representationAgreementId,
+                }
+                : {
+                    propertyId: property.id,
+                };
+
+            const response = await fetch(endpoint, {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(payload),
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok || data.success === false) {
+                throw new Error(
+                    data.message || "Unable to submit this authorization."
+                );
+            }
+
+            setAuthorizationSuccess(
+                data.message ||
+                (isAgentRequest
+                    ? "Authorization request sent to the property owner."
+                    : "Your company is now authorized to market this property.")
+            );
+
+            setSelectedPropertyId("");
+            await loadAuthorizationData();
+        } catch (err) {
+            setAuthorizationError(
+                err.message || "Unable to submit this authorization."
+            );
+        } finally {
+            setAuthorizationBusy(false);
+        }
+    }
+
+    async function decideCompanyAuthorization(authorizationId, action) {
+        const confirmed = window.confirm(
+            action === "APPROVE"
+                ? "Approve this company's marketing authorization request?"
+                : "Reject this company's marketing authorization request?"
+        );
+
+        if (!confirmed) return;
+
+        setAuthorizationBusy(true);
+        setAuthorizationError("");
+        setAuthorizationSuccess("");
+
+        try {
+            const response = await fetch(
+                `${API_URL}/api/companies/property-authorizations/${authorizationId}/decision`,
+                {
+                    method: "PATCH",
+                    credentials: "include",
+                    headers: {
+                        Accept: "application/json",
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({ action }),
+                }
+            );
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok || data.success === false) {
+                throw new Error(
+                    data.message || "Unable to process this authorization request."
+                );
+            }
+
+            setAuthorizationSuccess(
+                data.message ||
+                (action === "APPROVE"
+                    ? "Authorization approved."
+                    : "Authorization rejected.")
+            );
+
+            await loadAuthorizationData();
+        } catch (err) {
+            setAuthorizationError(
+                err.message || "Unable to process this authorization request."
+            );
+        } finally {
+            setAuthorizationBusy(false);
+        }
+    }
+
+    async function revokeCompanyAuthorization(authorizationId) {
+        const confirmed = window.confirm(
+            "Revoke this company's permission to market your property? This will not terminate any separate agent representation agreement."
+        );
+
+        if (!confirmed) return;
+
+        setAuthorizationBusy(true);
+        setAuthorizationError("");
+        setAuthorizationSuccess("");
+
+        try {
+            const response = await fetch(
+                `${API_URL}/api/companies/property-authorizations/${authorizationId}/revoke`,
+                {
+                    method: "PATCH",
+                    credentials: "include",
+                    headers: {
+                        Accept: "application/json",
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        reason: "Revoked by the property owner.",
+                    }),
+                }
+            );
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok || data.success === false) {
+                throw new Error(
+                    data.message || "Unable to revoke this authorization."
+                );
+            }
+
+            setAuthorizationSuccess(
+                data.message || "Company marketing authorization revoked."
+            );
+
+            await loadAuthorizationData();
+        } catch (err) {
+            setAuthorizationError(
+                err.message || "Unable to revoke this authorization."
+            );
+        } finally {
+            setAuthorizationBusy(false);
+        }
+    }
+
+    function updateField(event) {
+        const { name, value } = event.target;
+
+        setForm((current) => ({
+            ...current,
+            [name]: value,
+        }));
+    }
+
+    async function handleSubmit(event) {
+        event.preventDefault();
+        setError("");
+        setSuccess("");
+
+        if (!certificate) {
+            setError("Please upload your company registration certificate.");
+            return;
+        }
+
+        if (supportingProof.length > 5) {
+            setError("You can upload a maximum of five supporting documents.");
+            return;
+        }
+
+        const payload = new FormData();
+
+        Object.entries(form).forEach(([key, value]) => {
+            payload.append(key, value);
+        });
+
+        if (logo) payload.append("logo", logo);
+        payload.append("registrationCertificate", certificate);
+
+        supportingProof.forEach((file) => {
+            payload.append("supportingProof", file);
+        });
+
+        setSubmitting(true);
+
+        try {
+            const response = await fetch(`${API_URL}/api/companies`, {
+                method: "POST",
+                credentials: "include",
+                body: payload,
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok || data.success === false) {
+                throw new Error(
+                    data.message || "Unable to submit your company registration."
+                );
+            }
+
+            setSuccess(
+                data.message ||
+                "Your company has been submitted for administrator review."
+            );
+
+            setForm(initialForm);
+            setLogo(null);
+            setCertificate(null);
+            setSupportingProof([]);
+
+            event.target.reset();
+
+            await loadCompanies();
+        } catch (err) {
+            setError(err.message || "Unable to submit your company registration.");
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    return (
+        <div className="space-y-8">
+            <div>
+                <div className="flex items-center gap-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#01163f] text-white dark:bg-[#c9a227] dark:text-[#01163f]">
+                        <Building2 size={24} />
+                    </div>
+
+                    <div>
+                        <h2 className="text-xl font-bold text-[#01163f] dark:text-white">
+                            My Companies
+                        </h2>
+                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                            Register and manage companies associated with your account.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-[#131e30]">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 className="font-bold text-[#01163f] dark:text-white">
+                            Your registered companies
+                        </h3>
+                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                            Track the review status of companies you belong to.
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={loadCompanies}
+                        disabled={loading}
+                        className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                        <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+                        Refresh
+                    </button>
+                </div>
+
+                {loading ? (
+                    <div className="flex items-center gap-2 py-8 text-sm text-slate-500">
+                        <LoaderCircle size={18} className="animate-spin" />
+                        Loading your companies...
+                    </div>
+                ) : companies.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center dark:border-slate-600">
+                        <Building2 size={30} className="mx-auto text-slate-400" />
+                        <p className="mt-3 font-semibold text-[#01163f] dark:text-white">
+                            No companies registered yet
+                        </p>
+                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                            Complete the form below to register your first company.
+                        </p>
+                    </div>
+                ) : (
+                    <div className="space-y-3">
+                        {companies.map((company) => (
+                            <article
+                                key={company.id}
+                                className="rounded-xl border border-slate-200 p-4 dark:border-slate-700"
+                            >
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <h4 className="font-bold text-[#01163f] dark:text-white">
+                                            {company.name}
+                                        </h4>
+                                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                                            {company.membershipRole || "MEMBER"}
+                                            {company.registrationNumber
+                                                ? ` Â· ${company.registrationNumber}`
+                                                : ""}
+                                        </p>
+                                    </div>
+
+                                    <span
+                                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${
+                                            statusStyles[company.status] ||
+                                            statusStyles.PENDING_REVIEW
+                                        }`}
+                                    >
+                                        <StatusIcon status={company.status} />
+                                        {String(company.status || "PENDING_REVIEW")
+                                            .replaceAll("_", " ")}
+                                    </span>
+                                </div>
+
+                                <div className="mt-3 grid gap-2 text-sm text-slate-600 dark:text-slate-300 sm:grid-cols-2">
+                                    <p>
+                                        <span className="font-semibold">Location:</span>{" "}
+                                        {[company.city, company.state, company.country]
+                                            .filter(Boolean)
+                                            .join(", ") || company.address}
+                                    </p>
+                                    <p>
+                                        <span className="font-semibold">Submitted:</span>{" "}
+                                        {formatDate(company.submittedAt)}
+                                    </p>
+                                    {company.reviewedAt && (
+                                        <p>
+                                            <span className="font-semibold">Reviewed:</span>{" "}
+                                            {formatDate(company.reviewedAt)}
+                                        </p>
+                                    )}
+                                </div>
+
+                                {company.status === "APPROVED" && (
+                                    <div className="mt-4 rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60">
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <div>
+                                                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                                                    Published portfolio properties
+                                                </p>
+                                                <p className="mt-1 text-2xl font-bold text-[#01163f] dark:text-white">
+                                                    {Object.prototype.hasOwnProperty.call(portfolioStats, company.id)
+                                                        ? portfolioStats[company.id] === null
+                                                            ? "Unavailable"
+                                                            : portfolioStats[company.id].toLocaleString()
+                                                        : "Loading..."}
+                                                </p>
+                                            </div>
+
+                                            <a
+                                                href={`/companies/${encodeURIComponent(company.slug)}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center rounded-lg bg-[#01163f] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#09265a] dark:bg-[#c9a227] dark:text-[#01163f]"
+                                            >
+                                                View company storefront
+                                            </a>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {company.status === "PENDING_REVIEW" && (
+                                    <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">
+                                        Your company is awaiting administrator review.
+                                    </p>
+                                )}
+
+                                {company.status === "APPROVED" && (
+                                    <p className="mt-3 text-sm text-emerald-700 dark:text-emerald-300">
+                                        Your company registration has been approved.
+                                    </p>
+                                )}
+
+                                {company.status === "REJECTED" && (
+                                    <div className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/30 dark:text-red-300">
+                                        <p className="font-bold">Review feedback</p>
+                                        <p className="mt-1">
+                                            {company.rejectionReason ||
+                                                "Please contact the administrator for more information."}
+                                        </p>
+                                        <p className="mt-2 text-xs">
+                                            Contact the administrator before submitting a new application.
+                                        </p>
+                                    </div>
+                                )}
+
+                                {company.status === "SUSPENDED" && (
+                                    <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+                                        This company is currently suspended. Contact the administrator for assistance.
+                                    </p>
+                                )}
+                            </article>
+                        ))}
+                    </div>
+                )}
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-[#131e30]">
+                <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h3 className="font-bold text-[#01163f] dark:text-white">
+                            Company property authorizations
+                        </h3>
+                        <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                            Give an approved company permission to market properties you own
+                            or properties you represent under a valid agent agreement.
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={loadAuthorizationData}
+                        disabled={authorizationLoading || authorizationBusy}
+                        className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                        <RefreshCw
+                            size={15}
+                            className={authorizationLoading ? "animate-spin" : ""}
+                        />
+                        Refresh
+                    </button>
+                </div>
+
+                {authorizationError && (
+                    <div
+                        role="alert"
+                        className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
+                    >
+                        {authorizationError}
+                    </div>
+                )}
+
+                {authorizationSuccess && (
+                    <div
+                        role="status"
+                        className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300"
+                    >
+                        {authorizationSuccess}
+                    </div>
+                )}
+
+                <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+                    <h4 className="font-bold text-[#01163f] dark:text-white">
+                        Authorize a property for your company
+                    </h4>
+
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                        Only approved companies where you are an OWNER can request
+                        or receive these permissions.
+                    </p>
+
+                    {companies.filter(
+                        (company) =>
+                            company.status === "APPROVED" &&
+                            company.membershipRole === "OWNER"
+                    ).length === 0 ? (
+                        <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                            You need an approved company and OWNER membership
+                            before you can authorize properties.
+                        </p>
+                    ) : (
+                        <div className="mt-4 space-y-4">
+                            <div>
+                                <label
+                                    htmlFor="authorization-company"
+                                    className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
+                                >
+                                    Company
+                                </label>
+                                <select
+                                    id="authorization-company"
+                                    value={selectedCompanyId}
+                                    onChange={(event) => setSelectedCompanyId(event.target.value)}
+                                    className={inputClass}
+                                >
+                                    <option value="">Select an approved company</option>
+                                    {companies
+                                        .filter(
+                                            (company) =>
+                                                company.status === "APPROVED" &&
+                                                company.membershipRole === "OWNER"
+                                        )
+                                        .map((company) => (
+                                            <option key={company.id} value={company.id}>
+                                                {company.name}
+                                            </option>
+                                        ))}
+                                </select>
+                            </div>
+
+                            <div>
+                                <label
+                                    htmlFor="authorization-property"
+                                    className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
+                                >
+                                    Eligible property
+                                </label>
+                                <select
+                                    id="authorization-property"
+                                    value={selectedPropertyId}
+                                    onChange={(event) => setSelectedPropertyId(event.target.value)}
+                                    className={inputClass}
+                                    disabled={authorizationLoading}
+                                >
+                                    <option value="">Select a property</option>
+                                    {eligibleProperties.map((property) => (
+                                        <option key={property.id} value={property.id}>
+                                            {property.title || "Untitled property"}
+                                            {" — "}
+                                            {property.authorizationSource === "DIRECT_OWNER"
+                                                ? "Personally owned"
+                                                : "Agent representation"}
+                                            {" — "}
+                                            {[property.city, property.state]
+                                                .filter(Boolean)
+                                                .join(", ")}
+                                        </option>
+                                    ))}
+                                </select>
+
+                                {eligibleProperties.length === 0 && !authorizationLoading && (
+                                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                                        No eligible properties were found. Personally owned
+                                        properties and properties covered by a valid active
+                                        representation agreement will appear here.
+                                    </p>
+                                )}
+                            </div>
+
+                            {(() => {
+                                const selectedProperty = eligibleProperties.find(
+                                    (property) => property.id === selectedPropertyId
+                                );
+
+                                if (!selectedProperty) return null;
+
+                                const isAgentRepresentation =
+                                    selectedProperty.authorizationSource ===
+                                    "AGENT_REPRESENTATION";
+
+                                return (
+                                    <div className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800/70">
+                                        {isAgentRepresentation ? (
+                                            <p className="text-slate-700 dark:text-slate-200">
+                                                <strong>Agent representation:</strong>{" "}
+                                                The property owner must approve this request.
+                                                Any authorization will be limited by the active
+                                                representation agreement.
+                                            </p>
+                                        ) : (
+                                            <p className="text-slate-700 dark:text-slate-200">
+                                                <strong>Direct ownership:</strong>{" "}
+                                                You own this property. Authorization will become
+                                                active immediately for 12 months.
+                                            </p>
+                                        )}
+                                    </div>
+                                );
+                            })()}
+
+                            <button
+                                type="button"
+                                onClick={submitCompanyAuthorization}
+                                disabled={
+                                    authorizationBusy ||
+                                    authorizationLoading ||
+                                    !selectedCompanyId ||
+                                    !selectedPropertyId
+                                }
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#01163f] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#09265b] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#c9a227] dark:text-[#01163f]"
+                            >
+                                {authorizationBusy ? (
+                                    <LoaderCircle size={17} className="animate-spin" />
+                                ) : (
+                                    <ShieldCheck size={17} />
+                                )}
+                                Submit authorization
+                            </button>
+                        </div>
+                    )}
+                </div>
+
+                <div className="mt-6">
+                    <h4 className="font-bold text-[#01163f] dark:text-white">
+                        Incoming property authorization requests
+                    </h4>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                        Requests from companies seeking permission to market your properties.
+                    </p>
+
+                    {authorizationLoading ? (
+                        <div className="flex items-center gap-2 py-5 text-sm text-slate-500">
+                            <LoaderCircle size={17} className="animate-spin" />
+                            Loading authorizations...
+                        </div>
+                    ) : incomingAuthorizations.length === 0 ? (
+                        <p className="mt-3 rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500 dark:border-slate-600 dark:text-slate-400">
+                            You have no company property authorization records.
+                        </p>
+                    ) : (
+                        <div className="mt-3 space-y-3">
+                            {incomingAuthorizations.map((authorization) => (
+                                <article
+                                    key={authorization.id}
+                                    className="rounded-xl border border-slate-200 p-4 dark:border-slate-700"
+                                >
+                                    <div className="flex flex-wrap items-start justify-between gap-2">
+                                        <div>
+                                            <h5 className="font-bold text-[#01163f] dark:text-white">
+                                                {authorization.companyName}
+                                            </h5>
+                                            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                                                {authorization.propertyTitle}
+                                            </p>
+                                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                                                {[authorization.propertyCity, authorization.propertyState]
+                                                    .filter(Boolean)
+                                                    .join(", ")}
+                                            </p>
+                                        </div>
+
+                                        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                                            {String(
+                                                authorization.authorizationStatus || "UNKNOWN"
+                                            ).replaceAll("_", " ")}
+                                        </span>
+                                    </div>
+
+                                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                                        {authorization.authorizationSource === "DIRECT_OWNER"
+                                            ? "Direct-owner authorization"
+                                            : "Agent-representation authorization"}
+                                        {" · Created "}
+                                        {formatDate(authorization.createdAt)}
+                                    </p>
+
+                                    {authorization.authorizationStatus ===
+                                        "PENDING_OWNER_APPROVAL" && (
+                                        <div className="mt-4 flex flex-wrap gap-2">
+                                            {authorization.authorizationSource ===
+                                                "AGENT_REPRESENTATION" ? (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            decideCompanyAuthorization(
+                                                                authorization.id,
+                                                                "APPROVE"
+                                                            )
+                                                        }
+                                                        disabled={authorizationBusy}
+                                                        className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                                                    >
+                                                        Approve
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            decideCompanyAuthorization(
+                                                                authorization.id,
+                                                                "REJECT"
+                                                            )
+                                                        }
+                                                        disabled={authorizationBusy}
+                                                        className="rounded-lg border border-red-300 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/30"
+                                                    >
+                                                        Reject
+                                                    </button>
+                                                </>
+                                            ) : (
+                                                <p className="text-xs text-amber-700 dark:text-amber-300">
+                                                    This request type cannot be approved through
+                                                    the agent-representation decision workflow.
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {authorization.authorizationStatus === "ACTIVE" && (
+                                        <div className="mt-3">
+                                            <p className="text-xs text-emerald-700 dark:text-emerald-300">
+                                                Authorized until{" "}
+                                                {formatDate(authorization.endsAt)}
+                                            </p>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    revokeCompanyAuthorization(authorization.id)
+                                                }
+                                                disabled={authorizationBusy}
+                                                className="mt-3 rounded-lg border border-red-300 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/30"
+                                            >
+                                                Revoke authorization
+                                            </button>
+                                        </div>
+                                    )}
+                                </article>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <p className="mt-5 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                    Company marketing authorization does not transfer property ownership
+                    or replace an agent representation agreement. TALPLACE company
+                    verification also does not independently verify property title.
+                </p>
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-[#131e30]">
+                <div className="mb-5">
+                    <h3 className="font-bold text-[#01163f] dark:text-white">
+                        Register a company
+                    </h3>
+                    <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                        Submit your company details and registration documents.
+                        Your application will be reviewed by the TALPLACE administration team.
+                    </p>
+                </div>
+
+                {error && (
+                    <div
+                        role="alert"
+                        className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
+                    >
+                        <AlertCircle size={18} className="mt-0.5 shrink-0" />
+                        {error}
+                    </div>
+                )}
+
+                {success && (
+                    <div
+                        role="status"
+                        className="mb-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300"
+                    >
+                        <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
+                        {success}
+                    </div>
+                )}
+
+                <form onSubmit={handleSubmit} className="space-y-5">
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <div>
+                            <label htmlFor="company-name" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                Company name *
+                            </label>
+                            <input
+                                id="company-name"
+                                name="name"
+                                value={form.name}
+                                onChange={updateField}
+                                className={inputClass}
+                                maxLength={150}
+                                required
+                                placeholder="Registered company name"
+                            />
+                        </div>
+
+                        <div>
+                            <label htmlFor="company-registration-number" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                Registration number
+                            </label>
+                            <input
+                                id="company-registration-number"
+                                name="registrationNumber"
+                                value={form.registrationNumber}
+                                onChange={updateField}
+                                className={inputClass}
+                                maxLength={100}
+                                placeholder="CAC registration number"
+                            />
+                        </div>
+
+                        <div>
+                            <label htmlFor="company-email" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                Company email
+                            </label>
+                            <input
+                                id="company-email"
+                                name="email"
+                                type="email"
+                                value={form.email}
+                                onChange={updateField}
+                                className={inputClass}
+                                maxLength={254}
+                                placeholder="company@example.com"
+                            />
+                        </div>
+
+                        <div>
+                            <label htmlFor="company-phone" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                Company phone
+                            </label>
+                            <input
+                                id="company-phone"
+                                name="phone"
+                                value={form.phone}
+                                onChange={updateField}
+                                className={inputClass}
+                                maxLength={50}
+                                placeholder="+234..."
+                            />
+                        </div>
+
+                        <div>
+                            <label htmlFor="company-website" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                Website
+                            </label>
+                            <input
+                                id="company-website"
+                                name="website"
+                                type="url"
+                                value={form.website}
+                                onChange={updateField}
+                                className={inputClass}
+                                maxLength={255}
+                                placeholder="https://example.com"
+                            />
+                        </div>
+
+                        <div>
+                            <label htmlFor="company-city" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                City
+                            </label>
+                            <input
+                                id="company-city"
+                                name="city"
+                                value={form.city}
+                                onChange={updateField}
+                                className={inputClass}
+                                maxLength={100}
+                                placeholder="City"
+                            />
+                        </div>
+
+                        <div>
+                            <label htmlFor="company-state" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                State
+                            </label>
+                            <input
+                                id="company-state"
+                                name="state"
+                                value={form.state}
+                                onChange={updateField}
+                                className={inputClass}
+                                maxLength={100}
+                                placeholder="State"
+                            />
+                        </div>
+
+                        <div>
+                            <label htmlFor="company-country" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                Country
+                            </label>
+                            <input
+                                id="company-country"
+                                name="country"
+                                value={form.country}
+                                onChange={updateField}
+                                className={inputClass}
+                                maxLength={100}
+                            />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label htmlFor="company-address" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            Company address *
+                        </label>
+                        <textarea
+                            id="company-address"
+                            name="address"
+                            value={form.address}
+                            onChange={updateField}
+                            className={inputClass}
+                            rows={3}
+                            maxLength={2000}
+                            required
+                            placeholder="Full registered business address"
+                        />
+                    </div>
+
+                    <div>
+                        <label htmlFor="company-description" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            About the company
+                        </label>
+                        <textarea
+                            id="company-description"
+                            name="description"
+                            value={form.description}
+                            onChange={updateField}
+                            className={inputClass}
+                            rows={4}
+                            maxLength={5000}
+                            placeholder="Briefly describe your company and its services."
+                        />
+                    </div>
+
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <div>
+                            <label htmlFor="company-logo" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                Company logo (optional)
+                            </label>
+                            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600 hover:border-[#c9a227] dark:border-slate-600 dark:text-slate-300">
+                                <Upload size={20} />
+                                <span className="min-w-0 flex-1">
+                                    {logo ? logo.name : "Choose JPG or PNG logo"}
+                                </span>
+                                <input
+                                    id="company-logo"
+                                    type="file"
+                                    accept="image/jpeg,image/png"
+                                    className="sr-only"
+                                    onChange={(event) => setLogo(event.target.files?.[0] || null)}
+                                />
+                            </label>
+                            <p className="mt-1 text-xs text-slate-500">Maximum 3 MB.</p>
+                        </div>
+
+                        <div>
+                            <label htmlFor="company-certificate" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                Registration certificate *
+                            </label>
+                            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600 hover:border-[#c9a227] dark:border-slate-600 dark:text-slate-300">
+                                <FileText size={20} />
+                                <span className="min-w-0 flex-1">
+                                    {certificate ? certificate.name : "Choose PDF, JPG or PNG"}
+                                </span>
+                                <input
+                                    id="company-certificate"
+                                    type="file"
+                                    accept="application/pdf,image/jpeg,image/png"
+                                    required
+                                    className="sr-only"
+                                    onChange={(event) => setCertificate(event.target.files?.[0] || null)}
+                                />
+                            </label>
+                            <p className="mt-1 text-xs text-slate-500">Required. Maximum 10 MB.</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label htmlFor="company-supporting-proof" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            Supporting proof documents (optional)
+                        </label>
+                        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600 hover:border-[#c9a227] dark:border-slate-600 dark:text-slate-300">
+                            <Upload size={20} />
+                            <span className="min-w-0 flex-1">
+                                {supportingProof.length
+                                    ? `${supportingProof.length} file(s) selected`
+                                    : "Choose up to five PDF, JPG or PNG files"}
+                            </span>
+                            <input
+                                id="company-supporting-proof"
+                                type="file"
+                                accept="application/pdf,image/jpeg,image/png"
+                                multiple
+                                className="sr-only"
+                                onChange={(event) => {
+                                    const files = Array.from(event.target.files || []);
+                                    setSupportingProof(files.slice(0, 5));
+                                    if (files.length > 5) {
+                                        setError("Only the first five supporting documents were selected.");
+                                    }
+                                }}
+                            />
+                        </label>
+                        {supportingProof.length > 0 && (
+                            <ul className="mt-2 space-y-1 text-xs text-slate-500 dark:text-slate-400">
+                                {supportingProof.map((file, index) => (
+                                    <li key={`${file.name}-${index}`}>{file.name}</li>
+                                ))}
+                            </ul>
+                        )}
+                        <p className="mt-1 text-xs text-slate-500">
+                            Maximum five files, 10 MB each.
+                        </p>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                        Your registration certificate and supporting documents are private and will only be available to authorized reviewers. Submitting this form does not automatically verify your agent account or change your account role.
+                    </div>
+
+                    <button
+                        type="submit"
+                        disabled={submitting}
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#01163f] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#034361] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#c9a227] dark:text-[#01163f]"
+                    >
+                        {submitting ? (
+                            <LoaderCircle size={17} className="animate-spin" />
+                        ) : (
+                            <Upload size={17} />
+                        )}
+                        {submitting ? "Submitting..." : "Submit company for review"}
+                    </button>
+                </form>
+            </section>
+        </div>
+    );
+}

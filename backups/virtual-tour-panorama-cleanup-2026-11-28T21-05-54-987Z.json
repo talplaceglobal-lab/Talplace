@@ -1,0 +1,525 @@
+{
+  "createdAt": "2026-11-28T21:05:54.988Z",
+  "purpose": "Backup before clearing this agent's native panorama tours",
+  "uploaderUserId": "6dc08b30-fc68-42c3-8595-71aa08cfd0b0",
+  "tourCount": 4,
+  "sceneCount": 21,
+  "tours": [
+    {
+      "id": "f9f1dd61-3dc7-401d-81a7-bd6623bd1265",
+      "propertyId": "07182edb-85d4-42b6-96e6-9b4e0b057cb4",
+      "matterportUrl": null,
+      "isEnabled": true,
+      "createdByUserId": "6dc08b30-fc68-42c3-8595-71aa08cfd0b0",
+      "createdAt": "2026-11-15T01:19:49.908Z",
+      "updatedAt": "2026-11-27T20:55:55.272Z",
+      "tourStorageKey": "talplace/virtual-tours/07182edb-85d4-42b6-96e6-9b4e0b057cb4/faa44316-c924-417c-a87b-76e4b77d2349",
+      "tourManifest": {
+        "type": "PANORAMA",
+        "scenes": [
+          {
+            "id": "b87ea3e8-85f7-454f-aad3-9b8791dc359b",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/07182edb-85d4-42b6-96e6-9b4e0b057cb4/faa44316-c924-417c-a87b-76e4b77d2349/b87ea3e8-85f7-454f-aad3-9b8791dc359b",
+              "resourceType": "image"
+            },
+            "title": "talplace sitting room 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [
+              {
+                "id": "a26d0d44-d18f-48c4-9e4b-38ece0962d0a",
+                "yaw": 1,
+                "text": "Go to talplace bedroom 2048x1024",
+                "type": "scene",
+                "pitch": 1,
+                "targetSceneId": "01c3357f-c352-4436-952c-e3db4027f88b"
+              }
+            ],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "18b206fd-aadd-48de-adde-636ae6681efd",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/07182edb-85d4-42b6-96e6-9b4e0b057cb4/faa44316-c924-417c-a87b-76e4b77d2349/18b206fd-aadd-48de-adde-636ae6681efd",
+              "resourceType": "image"
+            },
+            "title": "talplace bedroom 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [
+              {
+                "id": "af405017-c288-4d43-8c51-4ea024d8e1d7",
+                "yaw": 1,
+                "text": "Go to talplace sitting room 2048x1024",
+                "type": "scene",
+                "pitch": 1,
+                "targetSceneId": "58c79079-aabd-4db9-8244-36191735e2dc"
+              }
+            ],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "302a5fe7-bad9-4349-bb00-a25c7a7faef8",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/07182edb-85d4-42b6-96e6-9b4e0b057cb4/faa44316-c924-417c-a87b-76e4b77d2349/302a5fe7-bad9-4349-bb00-a25c7a7faef8",
+              "resourceType": "image"
+            },
+            "title": "talplace kitchen 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [
+              {
+                "id": "ad039063-89c2-4d8a-8163-c8af29859f2b",
+                "yaw": 1,
+                "text": "Go to talplace sitting room 2048x1024",
+                "type": "scene",
+                "pitch": 1,
+                "targetSceneId": "b87ea3e8-85f7-454f-aad3-9b8791dc359b"
+              }
+            ],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "58c79079-aabd-4db9-8244-36191735e2dc",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/07182edb-85d4-42b6-96e6-9b4e0b057cb4/faa44316-c924-417c-a87b-76e4b77d2349/58c79079-aabd-4db9-8244-36191735e2dc",
+              "resourceType": "image"
+            },
+            "title": "talplace staircase panorama 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [
+              {
+                "id": "927c52e9-3118-493c-a4dd-fcd94b0d374f",
+                "yaw": 1,
+                "text": "Go to talplace sitting room 2048x1024",
+                "type": "scene",
+                "pitch": 1,
+                "targetSceneId": "18b206fd-aadd-48de-adde-636ae6681efd"
+              }
+            ],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "01c3357f-c352-4436-952c-e3db4027f88b",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/07182edb-85d4-42b6-96e6-9b4e0b057cb4/b4720559-4495-4959-950c-83515f7a0374/01c3357f-c352-4436-952c-e3db4027f88b",
+              "resourceType": "image"
+            },
+            "title": "talplace sitting room 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [
+              {
+                "id": "5db9ba36-60a0-4eab-beed-ea3546cf02fc",
+                "yaw": 1,
+                "text": "Go to talplace sitting room 2048x1024",
+                "type": "scene",
+                "pitch": 1,
+                "targetSceneId": "acfda4f7-1f75-4138-ac90-a33f2cde9f3c"
+              }
+            ],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "acfda4f7-1f75-4138-ac90-a33f2cde9f3c",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/07182edb-85d4-42b6-96e6-9b4e0b057cb4/b4720559-4495-4959-950c-83515f7a0374/acfda4f7-1f75-4138-ac90-a33f2cde9f3c",
+              "resourceType": "image"
+            },
+            "title": "talplace bedroom 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "eab751ad-ac15-45a0-803e-6fbe198456bf",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/07182edb-85d4-42b6-96e6-9b4e0b057cb4/b4720559-4495-4959-950c-83515f7a0374/eab751ad-ac15-45a0-803e-6fbe198456bf",
+              "resourceType": "image"
+            },
+            "title": "talplace kitchen 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          }
+        ],
+        "version": 1,
+        "startSceneId": "b87ea3e8-85f7-454f-aad3-9b8791dc359b"
+      },
+      "tourEntryFile": "panorama",
+      "propertyTitle": "2Bedroom Flat Apartment in Victoria island",
+      "city": "Lagos Island",
+      "state": "Lagos",
+      "uploaderAgency": "hassan and company"
+    },
+    {
+      "id": "c0d9cb93-629d-4d7c-9106-6af51cb5fb53",
+      "propertyId": "8a94f6b5-9742-419a-89e2-d5bd7830d778",
+      "matterportUrl": null,
+      "isEnabled": true,
+      "createdByUserId": "6dc08b30-fc68-42c3-8595-71aa08cfd0b0",
+      "createdAt": "2026-11-27T21:23:48.471Z",
+      "updatedAt": "2026-11-27T21:29:59.960Z",
+      "tourStorageKey": "talplace/virtual-tours/8a94f6b5-9742-419a-89e2-d5bd7830d778/a83b7275-82bc-4419-bdf7-44b085cee075",
+      "tourManifest": {
+        "type": "PANORAMA",
+        "scenes": [
+          {
+            "id": "e702845e-2bea-427f-a1b1-98254ec304b4",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/8a94f6b5-9742-419a-89e2-d5bd7830d778/a83b7275-82bc-4419-bdf7-44b085cee075/e702845e-2bea-427f-a1b1-98254ec304b4",
+              "resourceType": "image"
+            },
+            "title": "talplace staircase panorama 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "7a3b303f-1f64-4137-be54-df064665fd8f",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/8a94f6b5-9742-419a-89e2-d5bd7830d778/2b3e1ca2-bd99-4e7d-b65c-78ac614c9061/7a3b303f-1f64-4137-be54-df064665fd8f",
+              "resourceType": "image"
+            },
+            "title": "talplace sitting room 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "17859b96-9c34-4b02-b4e6-aa3c31175350",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/8a94f6b5-9742-419a-89e2-d5bd7830d778/b258fcaa-25c0-4def-b379-6efe1f43a5d4/17859b96-9c34-4b02-b4e6-aa3c31175350",
+              "resourceType": "image"
+            },
+            "title": "talplace kitchen 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          }
+        ],
+        "version": 1,
+        "startSceneId": "e702845e-2bea-427f-a1b1-98254ec304b4"
+      },
+      "tourEntryFile": "panorama",
+      "propertyTitle": "3bedroom in Lekki phase 1",
+      "city": "Lagos Island",
+      "state": "Lagos",
+      "uploaderAgency": "hassan and company"
+    },
+    {
+      "id": "054be006-e810-446b-828e-c85b8915794b",
+      "propertyId": "65921c31-5bb8-4f12-9d9a-bf70b43bd10d",
+      "matterportUrl": null,
+      "isEnabled": true,
+      "createdByUserId": "6dc08b30-fc68-42c3-8595-71aa08cfd0b0",
+      "createdAt": "2026-11-17T15:25:50.998Z",
+      "updatedAt": "2026-11-27T19:26:22.596Z",
+      "tourStorageKey": "talplace/virtual-tours/65921c31-5bb8-4f12-9d9a-bf70b43bd10d/85cf3b8b-3e43-448a-9a25-9f5321218028",
+      "tourManifest": {
+        "type": "PANORAMA",
+        "scenes": [
+          {
+            "id": "d249ae5d-228f-4da7-ad49-682676e02e4f",
+            "image": {
+              "format": "jpg",
+              "publicId": "talplace/virtual-tours/65921c31-5bb8-4f12-9d9a-bf70b43bd10d/85cf3b8b-3e43-448a-9a25-9f5321218028/d249ae5d-228f-4da7-ad49-682676e02e4f",
+              "resourceType": "image"
+            },
+            "title": "modern luxury bedroom panorama 4096x2048",
+            "width": 4096,
+            "height": 2048,
+            "hotspots": [
+              {
+                "id": "b419f0db-7b71-40ff-a61b-1dd52a65a6e9",
+                "yaw": 1,
+                "text": "Go to kitchen 360",
+                "type": "scene",
+                "pitch": 1,
+                "targetSceneId": "973517b5-c298-4b71-8d8c-8a4375761557"
+              },
+              {
+                "id": "50a31f05-043f-4268-afd6-75072e2216f0",
+                "yaw": 1,
+                "text": "Go to toilet 360",
+                "type": "scene",
+                "pitch": 1,
+                "targetSceneId": "76fba0f9-0148-4c4c-a29a-4a04ef51f4a8"
+              }
+            ],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 100,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "76fba0f9-0148-4c4c-a29a-4a04ef51f4a8",
+            "image": {
+              "format": "jpg",
+              "publicId": "talplace/virtual-tours/65921c31-5bb8-4f12-9d9a-bf70b43bd10d/3ad152b4-cdd3-4518-b3bc-ea7f0e03aa44/76fba0f9-0148-4c4c-a29a-4a04ef51f4a8",
+              "resourceType": "image"
+            },
+            "title": "toilet 360",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "5d230f4c-18fe-4f30-a047-70568a21c406",
+            "image": {
+              "format": "jpg",
+              "publicId": "talplace/virtual-tours/65921c31-5bb8-4f12-9d9a-bf70b43bd10d/3ad152b4-cdd3-4518-b3bc-ea7f0e03aa44/5d230f4c-18fe-4f30-a047-70568a21c406",
+              "resourceType": "image"
+            },
+            "title": "bedroom 2 360",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "973517b5-c298-4b71-8d8c-8a4375761557",
+            "image": {
+              "format": "jpg",
+              "publicId": "talplace/virtual-tours/65921c31-5bb8-4f12-9d9a-bf70b43bd10d/3ad152b4-cdd3-4518-b3bc-ea7f0e03aa44/973517b5-c298-4b71-8d8c-8a4375761557",
+              "resourceType": "image"
+            },
+            "title": "kitchen 360",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "4b71ad34-84ce-4828-9137-e697a5c110c1",
+            "image": {
+              "format": "jpg",
+              "publicId": "talplace/virtual-tours/65921c31-5bb8-4f12-9d9a-bf70b43bd10d/3ad152b4-cdd3-4518-b3bc-ea7f0e03aa44/4b71ad34-84ce-4828-9137-e697a5c110c1",
+              "resourceType": "image"
+            },
+            "title": "living room 360",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "5f2e2d09-88c9-47de-8833-504287ce7d25",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/65921c31-5bb8-4f12-9d9a-bf70b43bd10d/3ad152b4-cdd3-4518-b3bc-ea7f0e03aa44/5f2e2d09-88c9-47de-8833-504287ce7d25",
+              "resourceType": "image"
+            },
+            "title": "Elegant Panoramic Luxury Living Room",
+            "width": 1774,
+            "height": 887,
+            "hotspots": [],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          }
+        ],
+        "version": 1,
+        "startSceneId": "d249ae5d-228f-4da7-ad49-682676e02e4f"
+      },
+      "tourEntryFile": "panorama",
+      "propertyTitle": "5Bedroom duplex for sale in ikota villa",
+      "city": "Lagos Island",
+      "state": "Lagos",
+      "uploaderAgency": "hassan and company"
+    },
+    {
+      "id": "1dd180b3-c6a0-4404-ab4d-5e49bd236bd4",
+      "propertyId": "975fb236-556e-4407-8625-da143ecb5651",
+      "matterportUrl": null,
+      "isEnabled": true,
+      "createdByUserId": "6dc08b30-fc68-42c3-8595-71aa08cfd0b0",
+      "createdAt": "2026-11-14T23:11:34.798Z",
+      "updatedAt": "2026-11-27T11:24:06.657Z",
+      "tourStorageKey": "talplace/virtual-tours/975fb236-556e-4407-8625-da143ecb5651/f446a2c2-961a-494b-9f0a-da7a633a53f4",
+      "tourManifest": {
+        "type": "PANORAMA",
+        "scenes": [
+          {
+            "id": "06ff7e7e-4aaf-49b1-9165-a0e979ef8436",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/975fb236-556e-4407-8625-da143ecb5651/f446a2c2-961a-494b-9f0a-da7a633a53f4/06ff7e7e-4aaf-49b1-9165-a0e979ef8436",
+              "resourceType": "image"
+            },
+            "title": "talplace sitting room 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [
+              {
+                "id": "95c48661-5062-4128-aec1-6c497a91a038",
+                "yaw": 1,
+                "text": "Go to talplace bedroom 2048x1024",
+                "type": "scene",
+                "pitch": 1,
+                "targetSceneId": "f6d5aff3-c170-4315-a286-1d370067011b"
+              }
+            ],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "f6d5aff3-c170-4315-a286-1d370067011b",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/975fb236-556e-4407-8625-da143ecb5651/f446a2c2-961a-494b-9f0a-da7a633a53f4/f6d5aff3-c170-4315-a286-1d370067011b",
+              "resourceType": "image"
+            },
+            "title": "talplace bedroom 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "09fd2712-ddc6-48ea-bf5e-8c5090bd5be6",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/975fb236-556e-4407-8625-da143ecb5651/f446a2c2-961a-494b-9f0a-da7a633a53f4/09fd2712-ddc6-48ea-bf5e-8c5090bd5be6",
+              "resourceType": "image"
+            },
+            "title": "talplace kitchen 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "fd5d89c1-6742-4516-9d58-16bc15d3bce5",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/975fb236-556e-4407-8625-da143ecb5651/f446a2c2-961a-494b-9f0a-da7a633a53f4/fd5d89c1-6742-4516-9d58-16bc15d3bce5",
+              "resourceType": "image"
+            },
+            "title": "talplace staircase panorama 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          },
+          {
+            "id": "f164d3e9-115c-462c-aa12-6be073e243cb",
+            "image": {
+              "format": "png",
+              "publicId": "talplace/virtual-tours/975fb236-556e-4407-8625-da143ecb5651/d0fe3908-c614-4cb5-bf1a-3bffc22eb9ad/f164d3e9-115c-462c-aa12-6be073e243cb",
+              "resourceType": "image"
+            },
+            "title": "talplace kitchen 2048x1024",
+            "width": 2048,
+            "height": 1024,
+            "hotspots": [],
+            "initialView": {
+              "yaw": 0,
+              "hfov": 115,
+              "pitch": 0
+            }
+          }
+        ],
+        "version": 1,
+        "startSceneId": "06ff7e7e-4aaf-49b1-9165-a0e979ef8436"
+      },
+      "tourEntryFile": "panorama",
+      "propertyTitle": "Duplex in Victoria island",
+      "city": "Lagos Island",
+      "state": "Lagos",
+      "uploaderAgency": "hassan and company"
+    }
+  ]
+}

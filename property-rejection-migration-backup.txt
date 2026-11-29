@@ -1,0 +1,9 @@
+-- Add REJECTED to PropertyStatus
+ALTER TYPE "PropertyStatus" ADD VALUE 'REJECTED';
+
+-- Add admin rejection and reporting fields to Property
+ALTER TABLE "Property"
+ADD COLUMN "rejectionReason" TEXT,
+ADD COLUMN "rejectedAt" TIMESTAMP(3),
+ADD COLUMN "reported" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "reportedAt" TIMESTAMP(3);

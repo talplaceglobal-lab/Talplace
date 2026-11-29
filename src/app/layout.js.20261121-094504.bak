@@ -1,0 +1,32 @@
+
+import { Poppins } from "next/font/google";
+import "./globals.css";
+import { ThemeProvider } from "./ThemeProvider";
+import { MessageProvider } from "./(website)/messages/MessageContext";
+
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-poppins",
+  weight: ["400", "500", "600", "700"],
+});
+
+export const metadata = {
+  title: "TalPlace",
+  description: "Find your perfect property, easily.",
+};
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <body className={poppins.className}>
+        <ThemeProvider>
+          <MessageProvider>
+            {children}
+          </MessageProvider>
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}

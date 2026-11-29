@@ -1,0 +1,1953 @@
+﻿"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+import Image from "next/image";
+import {
+  Building2,
+  MapPin,
+  Globe,
+  ArrowRight,
+  CheckCircle2,
+  ShieldCheck,
+  RefreshCw,
+  Menu,
+  X,
+  Phone,
+  Mail,
+  Star,
+  Home,
+  BriefcaseBusiness,
+  Search,
+  SlidersHorizontal,
+  BedDouble,
+  ChartNoAxesCombined,
+} from "lucide-react";
+import PropertyGrid from "@/component/properties/PropertyGrid";
+import CustomPagination from "@/component/admin/CustomPagination";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
+  LineChart,
+  Line,
+} from "recharts";
+
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
+
+const PAGE_SIZE = 12;
+
+const INITIAL_FILTERS = {
+  listingType: "",
+  propertyType: "",
+  location: "",
+  minPrice: "",
+  maxPrice: "",
+  bedrooms: "",
+};
+
+const PROPERTY_TYPES = [
+  ["", "All property types"],
+  ["apartment", "Apartment"],
+  ["house", "House"],
+  ["detached house", "Detached house"],
+  ["semi detached house", "Semi-detached house"],
+  ["terraced house", "Terraced house"],
+  ["bungalow", "Bungalow"],
+  ["duplex", "Duplex"],
+  ["land", "Land"],
+  ["office", "Office"],
+  ["commercial", "Commercial"],
+  ["shop", "Shop"],
+  ["warehouse", "Warehouse"],
+  ["other", "Other"],
+];
+
+function SectionHeading({ eyebrow, title, description }) {
+  return (
+    <div className="mb-8 max-w-3xl">
+      {eyebrow && (
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A88416]">
+          {eyebrow}
+        </p>
+      )}
+      <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#01163f] dark:text-white sm:text-3xl">
+        {title}
+      </h2>
+      {description && (
+        <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300 sm:text-base">
+          {description}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function CompanyProfilePage() {
+  const params = useParams();
+  const slug = params?.slug;
+
+  const [company, setCompany] = useState(null);
+  const [storefront, setStorefront] = useState(null);
+  const [reviewStats, setReviewStats] = useState({
+    total: 0,
+    averageRating: 0,
+    ratingDistribution: [],
+    monthlyTrend: [],
+  });
+  const [propertyStats, setPropertyStats] = useState({
+    total: 0,
+    byListingType: [],
+    byPropertyType: [],
+  });
+  const [properties, setProperties] = useState([]);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    total: 0,
+    totalPages: 0,
+    hasNextPage: false,
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [filterDraft, setFilterDraft] = useState(INITIAL_FILTERS);
+  const [appliedFilters, setAppliedFilters] = useState(INITIAL_FILTERS);
+  const [showFilters, setShowFilters] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const loadProfile = useCallback(
+    async (page = 1, signal, filters = appliedFilters) => {
+      if (!slug) return;
+
+      setLoading(true);
+      setError("");
+
+      try {
+        const query = new URLSearchParams({
+          page: String(page),
+          limit: String(PAGE_SIZE),
+        });
+
+        Object.entries(filters).forEach(([key, value]) => {
+          if (value !== "" && value !== null && value !== undefined) {
+            query.set(key, String(value));
+          }
+        });
+
+        const response = await fetch(
+          `${API_URL}/api/companies/public/${encodeURIComponent(slug)}?${query}`,
+          {
+            method: "GET",
+            headers: { Accept: "application/json" },
+            cache: "no-store",
+            signal,
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(
+            data.message || "Unable to load this company website."
+          );
+        }
+
+        setCompany(data.company || null);
+        setStorefront(data.storefront || null);
+        setReviewStats({
+          total: Number(data.reviewStats?.total || 0),
+          averageRating: Number(data.reviewStats?.averageRating || 0),
+          ratingDistribution: Array.isArray(data.reviewStats?.ratingDistribution)
+            ? data.reviewStats.ratingDistribution
+            : [],
+          monthlyTrend: Array.isArray(data.reviewStats?.monthlyTrend)
+            ? data.reviewStats.monthlyTrend
+            : [],
+        });
+        setPropertyStats({
+          total: Number(data.propertyStats?.total || 0),
+          byListingType: Array.isArray(data.propertyStats?.byListingType)
+            ? data.propertyStats.byListingType
+            : [],
+          byPropertyType: Array.isArray(data.propertyStats?.byPropertyType)
+            ? data.propertyStats.byPropertyType
+            : [],
+        });
+        setProperties(
+          Array.isArray(data.properties) ? data.properties : []
+        );
+        setPagination(
+          data.pagination || {
+            page,
+            total: 0,
+            totalPages: 0,
+            hasNextPage: false,
+          }
+        );
+      } catch (err) {
+        if (err.name === "AbortError") return;
+
+        console.error("Load public company profile failed:", err);
+        setError(err.message || "Something went wrong. Please try again.");
+        setCompany(null);
+        setStorefront(null);
+        setReviewStats({
+          total: 0,
+          averageRating: 0,
+          ratingDistribution: [],
+          monthlyTrend: [],
+        });
+        setPropertyStats({
+          total: 0,
+          byListingType: [],
+          byPropertyType: [],
+        });
+        setProperties([]);
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [slug, appliedFilters]
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const timer = window.setTimeout(() => {
+      loadProfile(1, controller.signal);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [loadProfile]);
+
+  const handlePageChange = (page) => {
+    loadProfile(page, undefined, appliedFilters);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const updateFilter = (key, value) => {
+    setFilterDraft((current) => ({
+      ...current,
+      [key]: value,
+    }));
+  };
+
+  const applyFilters = (event) => {
+    event.preventDefault();
+    setAppliedFilters({ ...filterDraft });
+    setShowFilters(false);
+  };
+
+  const resetFilters = () => {
+    setFilterDraft(INITIAL_FILTERS);
+    setAppliedFilters(INITIAL_FILTERS);
+    setShowFilters(false);
+  };
+
+  const content = storefront?.content || {};
+  const hero = content.hero || {};
+  const about = content.about || {};
+  const contact = content.contact || {};
+
+  const location = company
+    ? [company.city, company.state, company.country]
+        .filter(Boolean)
+        .join(", ")
+    : "";
+
+  const logoSrc = company?.logoUrl
+    ? /^https?:\/\//i.test(company.logoUrl)
+      ? company.logoUrl
+      : `${API_URL}${company.logoUrl}`
+    : "";
+
+  const websiteUrl = contact.website || company?.website
+    ? (() => {
+        const value = contact.website || company.website;
+        return /^https?:\/\//i.test(value) ? value : `https://${value}`;
+      })()
+    : "";
+
+  const email = contact.email || company?.email || "";
+  const phone = contact.phone || company?.phone || "";
+  const address = contact.address || company?.address || "";
+  const aboutBody = about.body || company?.description || "";
+  const heroHeadline = hero.headline || company?.name || "Welcome";
+  const heroSubtitle =
+    hero.subtitle || company?.description || "Discover our properties and services.";
+  const heroImage = hero.imageUrl || "";
+
+  const heroCtaUrl = hero.ctaUrl || "#properties";
+  const heroCtaIsExternal = /^https?:\/\//i.test(heroCtaUrl);
+  const services = Array.isArray(content.services) ? content.services : [];
+  const sections = Array.isArray(content.sections) ? content.sections : [];
+  const values = about.values
+    ? about.values.split(/\r?\n/).map((value) => value.trim()).filter(Boolean)
+    : [];
+
+  return (
+    <div className="min-h-screen bg-white text-slate-800 dark:bg-[#071525] dark:text-slate-100">
+      {company && !error && (
+        <>
+          <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-white/10 dark:bg-[#08182a]/95">
+            <div className="mx-auto flex min-h-[76px] h-[100px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+              <Link
+                href="#home"
+                className="flex min-w-0 items-center gap-3"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                {logoSrc ? (
+                  <Image
+                    src={logoSrc}
+                    alt={`${company.name} logo`}
+                    width={48}
+                    height={48}
+                    unoptimized
+                    className="h-11 w-11 rounded-xl object-contain"
+                  />
+                ) : (
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#034361] text-white">
+                    <Building2 size={23} />
+                  </span>
+                )}
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-extrabold text-[#01163f] dark:text-white sm:text-base">
+                    {company.name}
+                  </span>
+                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    TALPLACE Verified
+                  </span>
+                </span>
+              </Link>
+
+              <nav className="hidden items-center gap-7 lg:flex">
+                <a href="#home" className="text-base font-semibold hover:text-[#A88416]">Home</a>
+                <a href="#about" className="text-base font-semibold hover:text-[#A88416]">About</a>
+                <a href="#analytics" className="text-base font-semibold hover:text-[#A88416]">Analytics</a>
+                <a href="#properties" className="text-base font-semibold hover:text-[#A88416]">Properties</a>
+                <a href="#contact" className="text-base font-semibold hover:text-[#A88416]">Contact</a>
+              </nav>
+
+              <div className="hidden items-center gap-3 lg:flex">
+                <Link
+                  href="/listings/new"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#C9A227] px-5 py-3 text-sm font-bold text-[#01163f] transition hover:bg-[#b18c1d]"
+                >
+                  Post Property <ArrowRight size={16} />
+                </Link>
+              </div>
+
+              <button
+                type="button"
+                aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+                aria-expanded={mobileMenuOpen}
+                onClick={() => setMobileMenuOpen((current) => !current)}
+                className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-[#01163f] dark:border-white/15 dark:text-white lg:hidden"
+              >
+                {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
+              </button>
+            </div>
+
+            {mobileMenuOpen && (
+              <nav className="border-t border-slate-200 bg-white px-4 py-4 dark:border-white/10 dark:bg-[#08182a] lg:hidden">
+                <div className="mx-auto flex max-w-7xl flex-col gap-1">
+                  {[
+                    ["Home", "#home"],
+                    ["About", "#about"],
+                    ["Analytics", "#analytics"],
+                    ["Properties", "#properties"],
+                    ["Contact", "#contact"],
+                  ].map(([label, href]) => (
+                    <a
+                      key={href}
+                      href={href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="rounded-lg px-3 py-3 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-white/5"
+                    >
+                      {label}
+                    </a>
+                  ))}
+                  <Link
+                    href="/listings/new"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="mt-2 inline-flex items-center justify-center gap-2 rounded-lg bg-[#C9A227] px-4 py-3 text-sm font-bold text-[#01163f]"
+                  >
+                    Post Property <ArrowRight size={16} />
+                  </Link>
+                </div>
+              </nav>
+            )}
+          </header>
+
+          <main>
+            <section
+              id="home"
+              className="relative isolate flex min-h-[470px] items-center overflow-hidden bg-[#034361] bg-cover bg-center sm:min-h-[540px]"
+              style={
+                heroImage
+                  ? {
+                      backgroundImage: `linear-gradient(90deg, rgba(1,22,63,0.92) 0%, rgba(1,22,63,0.72) 55%, rgba(1,22,63,0.28) 100%), url("${heroImage}")`,
+                    }
+                  : {
+                      backgroundImage:
+                        "radial-gradient(circle at 80% 20%, rgba(201,162,39,0.28), transparent 30%), linear-gradient(120deg, #01163f, #034361)",
+                    }
+              }
+            >
+              <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+                <div className="max-w-3xl">
+                  <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white">
+                    <CheckCircle2 size={15} className="text-[#E5C65B]" />
+                    TALPLACE Verified Company
+                  </div>
+                  <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
+                    {heroHeadline}
+                  </h1>
+                  {heroSubtitle && (
+                    <p className="mt-6 max-w-2xl whitespace-pre-line text-base leading-8 text-white/85 sm:text-lg">
+                      {heroSubtitle}
+                    </p>
+                  )}
+                  <div className="mt-9 flex flex-wrap gap-3">
+                    {heroCtaIsExternal ? (
+                      <a
+                        href={heroCtaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 rounded-lg bg-[#C9A227] px-6 py-4 text-sm font-extrabold text-[#01163f] transition hover:bg-[#e1bd4b]"
+                      >
+                        {hero.ctaLabel || "Explore our properties"}
+                        <ArrowRight size={17} />
+                      </a>
+                    ) : (
+                      <a
+                        href={heroCtaUrl}
+                        className="inline-flex items-center gap-2 rounded-lg bg-[#C9A227] px-6 py-4 text-sm font-extrabold text-[#01163f] transition hover:bg-[#e1bd4b]"
+                      >
+                        {hero.ctaLabel || "Explore our properties"}
+                        <ArrowRight size={17} />
+                      </a>
+                    )}
+                    <a
+                      href="#contact"
+                      className="inline-flex items-center gap-2 rounded-lg border border-white/50 bg-white/10 px-6 py-4 text-sm font-bold text-white transition hover:bg-white/20"
+                    >
+                      Contact us
+                    </a>
+                  </div>
+                  {location && (
+                    <p className="mt-8 flex items-center gap-2 text-sm font-medium text-white/75">
+                      <MapPin size={17} /> {location}
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-8 grid gap-6 lg:grid-cols-2">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Customer rating distribution
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Verified and approved customer reviews by star rating.
+                    </p>
+                    {reviewStats.total > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={reviewStats.ratingDistribution}
+                            margin={{ top: 10, right: 10, left: -15, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis
+                              dataKey="rating"
+                              tickFormatter={(value) => `${value} star`}
+                              tick={{ fontSize: 11 }}
+                            />
+                            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <Tooltip
+                              formatter={(value) => [value, "Reviews"]}
+                              labelFormatter={(value) => `${value} star rating`}
+                            />
+                            <Bar dataKey="count" name="Reviews" fill="#A88416" radius={[6, 6, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No verified customer ratings yet.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Review activity
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Monthly verified review activity over the last 12 months.
+                    </p>
+                    {reviewStats.total > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart
+                            data={reviewStats.monthlyTrend}
+                            margin={{ top: 10, right: 15, left: -15, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis
+                              dataKey="month"
+                              tickFormatter={(value) => {
+                                const date = new Date(`${value}-01T00:00:00`);
+                                return Number.isNaN(date.getTime())
+                                  ? value
+                                  : date.toLocaleDateString("en", {
+                                      month: "short",
+                                      year: "2-digit",
+                                    });
+                              }}
+                              tick={{ fontSize: 10 }}
+                              interval="preserveStartEnd"
+                            />
+                            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <Tooltip formatter={(value) => [value, "Reviews"]} />
+                            <Line
+                              type="monotone"
+                              dataKey="count"
+                              name="Reviews"
+                              stroke="#034361"
+                              strokeWidth={3}
+                              dot={{ r: 4, fill: "#A88416" }}
+                              activeDot={{ r: 6 }}
+                            />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        Review activity will appear when customers submit verified reviews.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Listings by purpose
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Breakdown of currently authorized public listings.
+                    </p>
+                    {propertyStats.total > 0 && propertyStats.byListingType.length > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={propertyStats.byListingType}
+                              dataKey="count"
+                              nameKey="name"
+                              cx="50%"
+                              cy="45%"
+                              outerRadius={90}
+                              label={({ name, percent }) =>
+                                `${String(name).replaceAll("_", " ")} (${(percent * 100).toFixed(0)}%)`
+                              }
+                            >
+                              {propertyStats.byListingType.map((entry, index) => (
+                                <Cell
+                                  key={`${entry.name}-${index}`}
+                                  fill={["#034361", "#A88416", "#0D9488", "#7C3AED", "#64748b"][index % 5]}
+                                />
+                              ))}
+                            </Pie>
+                            <Tooltip formatter={(value) => [value, "Listings"]} />
+                            <Legend />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No public listings available for this breakdown.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Listings by property type
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Property types represented in the company's public portfolio.
+                    </p>
+                    {propertyStats.total > 0 && propertyStats.byPropertyType.length > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={propertyStats.byPropertyType}
+                            layout="vertical"
+                            margin={{ top: 5, right: 15, left: 10, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <YAxis
+                              type="category"
+                              dataKey="name"
+                              width={105}
+                              tickFormatter={(value) =>
+                                String(value).replaceAll("_", " ").toLowerCase()
+                                  .replace(/\b\w/g, (letter) => letter.toUpperCase())
+                              }
+                              tick={{ fontSize: 10 }}
+                            />
+                            <Tooltip formatter={(value) => [value, "Listings"]} />
+                            <Bar dataKey="count" name="Listings" fill="#034361" radius={[0, 6, 6, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No public property types to display yet.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="border-b border-blue-100 bg-blue-50 px-4 py-5 dark:border-blue-400/10 dark:bg-blue-400/5 sm:px-6 lg:px-8">
+              <div className="mx-auto flex max-w-7xl items-start gap-3">
+                <ShieldCheck size={22} className="mt-0.5 shrink-0 text-[#034361] dark:text-[#E5C65B]" />
+                <div>
+                  <h2 className="text-sm font-bold text-[#01163f] dark:text-white">
+                    About company approval
+                  </h2>
+                  <p className="mt-1 text-xs leading-6 text-slate-600 dark:text-slate-300 sm:text-sm">
+                    This company has been approved on TALPLACE. Company registration approval is separate from property title verification and does not mean every property displayed here has been independently verified.
+                  </p>
+                </div>
+
+                <div className="mt-8 grid gap-6 lg:grid-cols-2">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Customer rating distribution
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Verified and approved customer reviews by star rating.
+                    </p>
+                    {reviewStats.total > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={reviewStats.ratingDistribution}
+                            margin={{ top: 10, right: 10, left: -15, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis
+                              dataKey="rating"
+                              tickFormatter={(value) => `${value} star`}
+                              tick={{ fontSize: 11 }}
+                            />
+                            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <Tooltip
+                              formatter={(value) => [value, "Reviews"]}
+                              labelFormatter={(value) => `${value} star rating`}
+                            />
+                            <Bar dataKey="count" name="Reviews" fill="#A88416" radius={[6, 6, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No verified customer ratings yet.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Review activity
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Monthly verified review activity over the last 12 months.
+                    </p>
+                    {reviewStats.total > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart
+                            data={reviewStats.monthlyTrend}
+                            margin={{ top: 10, right: 15, left: -15, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis
+                              dataKey="month"
+                              tickFormatter={(value) => {
+                                const date = new Date(`${value}-01T00:00:00`);
+                                return Number.isNaN(date.getTime())
+                                  ? value
+                                  : date.toLocaleDateString("en", {
+                                      month: "short",
+                                      year: "2-digit",
+                                    });
+                              }}
+                              tick={{ fontSize: 10 }}
+                              interval="preserveStartEnd"
+                            />
+                            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <Tooltip formatter={(value) => [value, "Reviews"]} />
+                            <Line
+                              type="monotone"
+                              dataKey="count"
+                              name="Reviews"
+                              stroke="#034361"
+                              strokeWidth={3}
+                              dot={{ r: 4, fill: "#A88416" }}
+                              activeDot={{ r: 6 }}
+                            />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        Review activity will appear when customers submit verified reviews.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Listings by purpose
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Breakdown of currently authorized public listings.
+                    </p>
+                    {propertyStats.total > 0 && propertyStats.byListingType.length > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={propertyStats.byListingType}
+                              dataKey="count"
+                              nameKey="name"
+                              cx="50%"
+                              cy="45%"
+                              outerRadius={90}
+                              label={({ name, percent }) =>
+                                `${String(name).replaceAll("_", " ")} (${(percent * 100).toFixed(0)}%)`
+                              }
+                            >
+                              {propertyStats.byListingType.map((entry, index) => (
+                                <Cell
+                                  key={`${entry.name}-${index}`}
+                                  fill={["#034361", "#A88416", "#0D9488", "#7C3AED", "#64748b"][index % 5]}
+                                />
+                              ))}
+                            </Pie>
+                            <Tooltip formatter={(value) => [value, "Listings"]} />
+                            <Legend />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No public listings available for this breakdown.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Listings by property type
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Property types represented in the company's public portfolio.
+                    </p>
+                    {propertyStats.total > 0 && propertyStats.byPropertyType.length > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={propertyStats.byPropertyType}
+                            layout="vertical"
+                            margin={{ top: 5, right: 15, left: 10, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <YAxis
+                              type="category"
+                              dataKey="name"
+                              width={105}
+                              tickFormatter={(value) =>
+                                String(value).replaceAll("_", " ").toLowerCase()
+                                  .replace(/\b\w/g, (letter) => letter.toUpperCase())
+                              }
+                              tick={{ fontSize: 10 }}
+                            />
+                            <Tooltip formatter={(value) => [value, "Listings"]} />
+                            <Bar dataKey="count" name="Listings" fill="#034361" radius={[0, 6, 6, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No public property types to display yet.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section id="about" className="scroll-mt-24 px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+              <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-2 lg:gap-16">
+                <div>
+                  <SectionHeading
+                    eyebrow="Who we are"
+                    title={about.heading || `About ${company.name}`}
+                    description={aboutBody}
+                  />
+                  {about.history && (
+                    <div className="mt-7">
+                      <h3 className="text-base font-bold text-[#01163f] dark:text-white">Our history</h3>
+                      <p className="mt-2 whitespace-pre-line text-sm leading-7 text-slate-600 dark:text-slate-300">
+                        {about.history}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {about.mission && (
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-white/10 dark:bg-[#102033]">
+                      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[#034361] text-white">
+                        <ChartNoAxesCombined size={21} />
+                      </div>
+                      <h3 className="font-bold text-[#01163f] dark:text-white">Our mission</h3>
+                      <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-600 dark:text-slate-300">
+                        {about.mission}
+                      </p>
+                    </div>
+                  )}
+                  {about.vision && (
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-white/10 dark:bg-[#102033]">
+                      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[#C9A227] text-[#01163f]">
+                        <Globe size={21} />
+                      </div>
+                      <h3 className="font-bold text-[#01163f] dark:text-white">Our vision</h3>
+                      <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-600 dark:text-slate-300">
+                        {about.vision}
+                      </p>
+                    </div>
+                  )}
+                  {values.length > 0 && (
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-white/10 dark:bg-[#102033] sm:col-span-2">
+                      <h3 className="font-bold text-[#01163f] dark:text-white">Our values</h3>
+                      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                        {values.map((value, index) => (
+                          <li key={`${value}-${index}`} className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
+                            <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[#A88416]" />
+                            {value}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-8 grid gap-6 lg:grid-cols-2">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Customer rating distribution
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Verified and approved customer reviews by star rating.
+                    </p>
+                    {reviewStats.total > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={reviewStats.ratingDistribution}
+                            margin={{ top: 10, right: 10, left: -15, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis
+                              dataKey="rating"
+                              tickFormatter={(value) => `${value} star`}
+                              tick={{ fontSize: 11 }}
+                            />
+                            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <Tooltip
+                              formatter={(value) => [value, "Reviews"]}
+                              labelFormatter={(value) => `${value} star rating`}
+                            />
+                            <Bar dataKey="count" name="Reviews" fill="#A88416" radius={[6, 6, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No verified customer ratings yet.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Review activity
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Monthly verified review activity over the last 12 months.
+                    </p>
+                    {reviewStats.total > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart
+                            data={reviewStats.monthlyTrend}
+                            margin={{ top: 10, right: 15, left: -15, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis
+                              dataKey="month"
+                              tickFormatter={(value) => {
+                                const date = new Date(`${value}-01T00:00:00`);
+                                return Number.isNaN(date.getTime())
+                                  ? value
+                                  : date.toLocaleDateString("en", {
+                                      month: "short",
+                                      year: "2-digit",
+                                    });
+                              }}
+                              tick={{ fontSize: 10 }}
+                              interval="preserveStartEnd"
+                            />
+                            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <Tooltip formatter={(value) => [value, "Reviews"]} />
+                            <Line
+                              type="monotone"
+                              dataKey="count"
+                              name="Reviews"
+                              stroke="#034361"
+                              strokeWidth={3}
+                              dot={{ r: 4, fill: "#A88416" }}
+                              activeDot={{ r: 6 }}
+                            />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        Review activity will appear when customers submit verified reviews.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Listings by purpose
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Breakdown of currently authorized public listings.
+                    </p>
+                    {propertyStats.total > 0 && propertyStats.byListingType.length > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={propertyStats.byListingType}
+                              dataKey="count"
+                              nameKey="name"
+                              cx="50%"
+                              cy="45%"
+                              outerRadius={90}
+                              label={({ name, percent }) =>
+                                `${String(name).replaceAll("_", " ")} (${(percent * 100).toFixed(0)}%)`
+                              }
+                            >
+                              {propertyStats.byListingType.map((entry, index) => (
+                                <Cell
+                                  key={`${entry.name}-${index}`}
+                                  fill={["#034361", "#A88416", "#0D9488", "#7C3AED", "#64748b"][index % 5]}
+                                />
+                              ))}
+                            </Pie>
+                            <Tooltip formatter={(value) => [value, "Listings"]} />
+                            <Legend />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No public listings available for this breakdown.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Listings by property type
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Property types represented in the company's public portfolio.
+                    </p>
+                    {propertyStats.total > 0 && propertyStats.byPropertyType.length > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={propertyStats.byPropertyType}
+                            layout="vertical"
+                            margin={{ top: 5, right: 15, left: 10, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <YAxis
+                              type="category"
+                              dataKey="name"
+                              width={105}
+                              tickFormatter={(value) =>
+                                String(value).replaceAll("_", " ").toLowerCase()
+                                  .replace(/\b\w/g, (letter) => letter.toUpperCase())
+                              }
+                              tick={{ fontSize: 10 }}
+                            />
+                            <Tooltip formatter={(value) => [value, "Listings"]} />
+                            <Bar dataKey="count" name="Listings" fill="#034361" radius={[0, 6, 6, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No public property types to display yet.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section id="analytics" className="scroll-mt-24 bg-[#f5f7fa] px-4 py-16 dark:bg-[#0b1c30] sm:px-6 lg:px-8">
+              <div className="mx-auto max-w-7xl">
+                <SectionHeading
+                  eyebrow="At a glance"
+                  title="Company overview"
+                  description="A snapshot of this company's public presence and activity on TALPLACE."
+                />
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#102033]">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#034361] dark:bg-blue-400/10 dark:text-blue-200">
+                      <Home size={22} />
+                    </div>
+                    <p className="mt-5 text-3xl font-extrabold text-[#01163f] dark:text-white">
+                      {propertyStats.total}
+                    </p>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Public property listings</p>
+                  </div>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#102033]">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-[#A88416] dark:bg-amber-400/10 dark:text-amber-200">
+                      <Star size={22} />
+                    </div>
+                    <p className="mt-5 text-3xl font-extrabold text-[#01163f] dark:text-white">
+                      {Number(reviewStats.averageRating || 0).toFixed(1)}
+                      <span className="ml-1 text-base font-semibold text-slate-400">/ 5</span>
+                    </p>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Average customer rating ({reviewStats.total || 0} reviews)
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#102033]">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-200">
+                      <ShieldCheck size={22} />
+                    </div>
+                    <p className="mt-5 text-xl font-extrabold text-[#01163f] dark:text-white">Verified</p>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Company registration status</p>
+                  </div>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#102033]">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-purple-50 text-purple-700 dark:bg-purple-400/10 dark:text-purple-200">
+                      <BriefcaseBusiness size={22} />
+                    </div>
+                    <p className="mt-5 line-clamp-2 text-xl font-extrabold text-[#01163f] dark:text-white">
+                      {company.category || "Real estate"}
+                    </p>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Company category</p>
+                  </div>
+                </div>
+
+                <div className="mt-8 grid gap-6 lg:grid-cols-2">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Customer rating distribution
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Verified and approved customer reviews by star rating.
+                    </p>
+                    {reviewStats.total > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={reviewStats.ratingDistribution}
+                            margin={{ top: 10, right: 10, left: -15, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis
+                              dataKey="rating"
+                              tickFormatter={(value) => `${value} star`}
+                              tick={{ fontSize: 11 }}
+                            />
+                            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <Tooltip
+                              formatter={(value) => [value, "Reviews"]}
+                              labelFormatter={(value) => `${value} star rating`}
+                            />
+                            <Bar dataKey="count" name="Reviews" fill="#A88416" radius={[6, 6, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No verified customer ratings yet.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Review activity
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Monthly verified review activity over the last 12 months.
+                    </p>
+                    {reviewStats.total > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart
+                            data={reviewStats.monthlyTrend}
+                            margin={{ top: 10, right: 15, left: -15, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis
+                              dataKey="month"
+                              tickFormatter={(value) => {
+                                const date = new Date(`${value}-01T00:00:00`);
+                                return Number.isNaN(date.getTime())
+                                  ? value
+                                  : date.toLocaleDateString("en", {
+                                      month: "short",
+                                      year: "2-digit",
+                                    });
+                              }}
+                              tick={{ fontSize: 10 }}
+                              interval="preserveStartEnd"
+                            />
+                            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <Tooltip formatter={(value) => [value, "Reviews"]} />
+                            <Line
+                              type="monotone"
+                              dataKey="count"
+                              name="Reviews"
+                              stroke="#034361"
+                              strokeWidth={3}
+                              dot={{ r: 4, fill: "#A88416" }}
+                              activeDot={{ r: 6 }}
+                            />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        Review activity will appear when customers submit verified reviews.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Listings by purpose
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Breakdown of currently authorized public listings.
+                    </p>
+                    {propertyStats.total > 0 && propertyStats.byListingType.length > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={propertyStats.byListingType}
+                              dataKey="count"
+                              nameKey="name"
+                              cx="50%"
+                              cy="45%"
+                              outerRadius={90}
+                              label={({ name, percent }) =>
+                                `${String(name).replaceAll("_", " ")} (${(percent * 100).toFixed(0)}%)`
+                              }
+                            >
+                              {propertyStats.byListingType.map((entry, index) => (
+                                <Cell
+                                  key={`${entry.name}-${index}`}
+                                  fill={["#034361", "#A88416", "#0D9488", "#7C3AED", "#64748b"][index % 5]}
+                                />
+                              ))}
+                            </Pie>
+                            <Tooltip formatter={(value) => [value, "Listings"]} />
+                            <Legend />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No public listings available for this breakdown.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Listings by property type
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Property types represented in the company's public portfolio.
+                    </p>
+                    {propertyStats.total > 0 && propertyStats.byPropertyType.length > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={propertyStats.byPropertyType}
+                            layout="vertical"
+                            margin={{ top: 5, right: 15, left: 10, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <YAxis
+                              type="category"
+                              dataKey="name"
+                              width={105}
+                              tickFormatter={(value) =>
+                                String(value).replaceAll("_", " ").toLowerCase()
+                                  .replace(/\b\w/g, (letter) => letter.toUpperCase())
+                              }
+                              tick={{ fontSize: 10 }}
+                            />
+                            <Tooltip formatter={(value) => [value, "Listings"]} />
+                            <Bar dataKey="count" name="Listings" fill="#034361" radius={[0, 6, 6, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No public property types to display yet.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {services.length > 0 && (
+              <section className="px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+                <div className="mx-auto max-w-7xl">
+                  <SectionHeading
+                    eyebrow="What we do"
+                    title="Our services"
+                    description="Explore the services offered by this company."
+                  />
+                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {services.map((service, index) => (
+                      <article
+                        key={`${service.title || "service"}-${index}`}
+                        className="rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-1 hover:shadow-lg dark:border-white/10 dark:bg-[#102033]"
+                      >
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#034361] text-white">
+                          <BriefcaseBusiness size={22} />
+                        </div>
+                        <h3 className="mt-5 text-lg font-bold text-[#01163f] dark:text-white">
+                          {service.title}
+                        </h3>
+                        {service.description && (
+                          <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-600 dark:text-slate-300">
+                            {service.description}
+                          </p>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {sections.length > 0 && (
+              <section className="bg-[#f5f7fa] px-4 py-16 dark:bg-[#0b1c30] sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-7xl space-y-12">
+                  {sections.map((section, index) => (
+                    <article
+                      key={section.id || `${section.title || "section"}-${index}`}
+                      className={`grid items-center gap-8 lg:grid-cols-2 lg:gap-14 ${
+                        index % 2 === 1 ? "lg:[&>div:first-child]:order-2" : ""
+                      }`}
+                    >
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A88416]">
+                          Discover more
+                        </p>
+                        <h2 className="mt-2 text-2xl font-bold text-[#01163f] dark:text-white sm:text-3xl">
+                          {section.title}
+                        </h2>
+                        <p className="mt-4 whitespace-pre-line text-sm leading-8 text-slate-600 dark:text-slate-300">
+                          {section.body}
+                        </p>
+                      </div>
+                      {section.imageUrl && (
+                        <div className="relative min-h-[240px] overflow-hidden rounded-2xl bg-slate-200 dark:bg-[#102033]">
+                          <Image
+                            src={section.imageUrl}
+                            alt={section.title || "Company website section"}
+                            width={1200}
+                            height={800}
+                            unoptimized
+                            className="h-full max-h-[420px] min-h-[240px] w-full object-cover"
+                          />
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section id="properties" className="scroll-mt-24 px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+              <div className="mx-auto max-w-7xl">
+                <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                  <SectionHeading
+                    eyebrow="Explore properties"
+                    title="Properties marketed by this company"
+                    description={`${propertyStats.total} ${pagination.total === 1 ? "property" : "properties"} currently available for public display.`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowFilters((current) => !current)}
+                    aria-expanded={showFilters}
+                    className="mb-8 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-[#01163f] dark:border-white/15 dark:bg-[#102033] dark:text-white lg:hidden"
+                  >
+                    <SlidersHorizontal size={17} />
+                    {showFilters ? "Hide filters" : "Show filters"}
+                  </button>
+                </div>
+
+                <div className="grid items-start gap-7 lg:grid-cols-[270px_minmax(0,1fr)]">
+                  <aside className={`${showFilters ? "block" : "hidden"} rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] lg:sticky lg:top-28 lg:block`}>
+                    <div className="mb-5 flex items-center gap-2">
+                      <SlidersHorizontal size={18} className="text-[#A88416]" />
+                      <h3 className="font-bold text-[#01163f] dark:text-white">Filter properties</h3>
+                    </div>
+
+                    <form onSubmit={applyFilters} className="space-y-4">
+                      <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        Listing type
+                        <select
+                          value={filterDraft.listingType}
+                          onChange={(event) => updateFilter("listingType", event.target.value)}
+                          className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal dark:border-white/15 dark:bg-[#071525]"
+                        >
+                          <option value="">All listing types</option>
+                          <option value="sale">For sale</option>
+                          <option value="rent">For rent</option>
+                          <option value="shortlet">Shortlet</option>
+                        </select>
+                      </label>
+
+                      <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        Property type
+                        <select
+                          value={filterDraft.propertyType}
+                          onChange={(event) => updateFilter("propertyType", event.target.value)}
+                          className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal dark:border-white/15 dark:bg-[#071525]"
+                        >
+                          {PROPERTY_TYPES.map(([value, label]) => (
+                            <option key={value || "all"} value={value}>{label}</option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        Location
+                        <input
+                          type="text"
+                          value={filterDraft.location}
+                          onChange={(event) => updateFilter("location", event.target.value)}
+                          placeholder="Enter an area or city"
+                          className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal dark:border-white/15 dark:bg-[#071525]"
+                        />
+                      </label>
+
+                      <div>
+                        <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Price range</p>
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                          <input
+                            type="number"
+                            min="0"
+                            value={filterDraft.minPrice}
+                            onChange={(event) => updateFilter("minPrice", event.target.value)}
+                            placeholder="Min price"
+                            aria-label="Minimum price"
+                            className="min-h-11 min-w-0 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm dark:border-white/15 dark:bg-[#071525]"
+                          />
+                          <input
+                            type="number"
+                            min="0"
+                            value={filterDraft.maxPrice}
+                            onChange={(event) => updateFilter("maxPrice", event.target.value)}
+                            placeholder="Max price"
+                            aria-label="Maximum price"
+                            className="min-h-11 min-w-0 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm dark:border-white/15 dark:bg-[#071525]"
+                          />
+                        </div>
+                      </div>
+
+                      <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        Minimum bedrooms
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={filterDraft.bedrooms}
+                          onChange={(event) => updateFilter("bedrooms", event.target.value)}
+                          placeholder="Any number"
+                          className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal dark:border-white/15 dark:bg-[#071525]"
+                        />
+                      </label>
+
+                      <button
+                        type="submit"
+                        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#034361] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#022f45]"
+                      >
+                        <Search size={16} /> Apply filters
+                      </button>
+                      <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="min-h-10 w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 dark:border-white/15 dark:text-slate-300 dark:hover:bg-white/5"
+                      >
+                        Clear all filters
+                      </button>
+                    </form>
+                  </aside>
+
+                  <div className="min-w-0">
+                    {loading ? (
+                      <PropertyGrid
+                        properties={[]}
+                        loading={true}
+                        detailsBasePath="/properties"
+                      />
+                    ) : properties.length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-5 py-16 text-center dark:border-white/15 dark:bg-[#102033]">
+                        <Building2 className="mx-auto text-slate-400" size={42} />
+                        <h3 className="mt-4 text-lg font-bold text-[#01163f] dark:text-white">
+                          No matching property listings
+                        </h3>
+                        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">
+                          Try changing your filters, or check again later for new properties from this company.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={resetFilters}
+                          className="mt-5 rounded-lg bg-[#034361] px-5 py-3 text-sm font-bold text-white"
+                        >
+                          Clear filters
+                        </button>
+                      </div>
+                    ) : (
+                      <PropertyGrid
+                        properties={properties}
+                        loading={false}
+                        detailsBasePath="/properties"
+                      />
+                    )}
+
+                    {!loading && pagination.totalPages > 1 && (
+                      <div className="mt-10">
+                        <CustomPagination
+                          currentPage={pagination.page}
+                          totalItems={propertyStats.total}
+                          pageSize={PAGE_SIZE}
+                          onPageChange={handlePageChange}
+                          showPageSize={false}
+                          showSummary={true}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-8 grid gap-6 lg:grid-cols-2">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Customer rating distribution
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Verified and approved customer reviews by star rating.
+                    </p>
+                    {reviewStats.total > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={reviewStats.ratingDistribution}
+                            margin={{ top: 10, right: 10, left: -15, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis
+                              dataKey="rating"
+                              tickFormatter={(value) => `${value} star`}
+                              tick={{ fontSize: 11 }}
+                            />
+                            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <Tooltip
+                              formatter={(value) => [value, "Reviews"]}
+                              labelFormatter={(value) => `${value} star rating`}
+                            />
+                            <Bar dataKey="count" name="Reviews" fill="#A88416" radius={[6, 6, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No verified customer ratings yet.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Review activity
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Monthly verified review activity over the last 12 months.
+                    </p>
+                    {reviewStats.total > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart
+                            data={reviewStats.monthlyTrend}
+                            margin={{ top: 10, right: 15, left: -15, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis
+                              dataKey="month"
+                              tickFormatter={(value) => {
+                                const date = new Date(`${value}-01T00:00:00`);
+                                return Number.isNaN(date.getTime())
+                                  ? value
+                                  : date.toLocaleDateString("en", {
+                                      month: "short",
+                                      year: "2-digit",
+                                    });
+                              }}
+                              tick={{ fontSize: 10 }}
+                              interval="preserveStartEnd"
+                            />
+                            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <Tooltip formatter={(value) => [value, "Reviews"]} />
+                            <Line
+                              type="monotone"
+                              dataKey="count"
+                              name="Reviews"
+                              stroke="#034361"
+                              strokeWidth={3}
+                              dot={{ r: 4, fill: "#A88416" }}
+                              activeDot={{ r: 6 }}
+                            />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        Review activity will appear when customers submit verified reviews.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Listings by purpose
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Breakdown of currently authorized public listings.
+                    </p>
+                    {propertyStats.total > 0 && propertyStats.byListingType.length > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={propertyStats.byListingType}
+                              dataKey="count"
+                              nameKey="name"
+                              cx="50%"
+                              cy="45%"
+                              outerRadius={90}
+                              label={({ name, percent }) =>
+                                `${String(name).replaceAll("_", " ")} (${(percent * 100).toFixed(0)}%)`
+                              }
+                            >
+                              {propertyStats.byListingType.map((entry, index) => (
+                                <Cell
+                                  key={`${entry.name}-${index}`}
+                                  fill={["#034361", "#A88416", "#0D9488", "#7C3AED", "#64748b"][index % 5]}
+                                />
+                              ))}
+                            </Pie>
+                            <Tooltip formatter={(value) => [value, "Listings"]} />
+                            <Legend />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No public listings available for this breakdown.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Listings by property type
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Property types represented in the company's public portfolio.
+                    </p>
+                    {propertyStats.total > 0 && propertyStats.byPropertyType.length > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={propertyStats.byPropertyType}
+                            layout="vertical"
+                            margin={{ top: 5, right: 15, left: 10, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <YAxis
+                              type="category"
+                              dataKey="name"
+                              width={105}
+                              tickFormatter={(value) =>
+                                String(value).replaceAll("_", " ").toLowerCase()
+                                  .replace(/\b\w/g, (letter) => letter.toUpperCase())
+                              }
+                              tick={{ fontSize: 10 }}
+                            />
+                            <Tooltip formatter={(value) => [value, "Listings"]} />
+                            <Bar dataKey="count" name="Listings" fill="#034361" radius={[0, 6, 6, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No public property types to display yet.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section id="contact" className="scroll-mt-24 bg-[#01163f] px-4 py-16 text-white sm:px-6 lg:px-8 lg:py-20">
+              <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-2 lg:gap-16">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E5C65B]">
+                    Get in touch
+                  </p>
+                  <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">
+                    Let&apos;s talk about your property needs.
+                  </h2>
+                  <p className="mt-5 max-w-xl text-sm leading-8 text-white/70">
+                    Contact {company.name} to learn more about our services and available properties.
+                  </p>
+                  <Link
+                    href="/listings/new"
+                    className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#C9A227] px-6 py-4 text-sm font-extrabold text-[#01163f] transition hover:bg-[#e1bd4b]"
+                  >
+                    Post a property <ArrowRight size={17} />
+                  </Link>
+                </div>
+
+                <div className="space-y-4">
+                  {email && (
+                    <a href={`mailto:${email}`} className="flex items-start gap-4 rounded-xl border border-white/15 bg-white/5 p-5 transition hover:bg-white/10">
+                      <Mail size={21} className="mt-0.5 shrink-0 text-[#E5C65B]" />
+                      <span className="min-w-0">
+                        <span className="block text-xs font-semibold uppercase tracking-wider text-white/50">Email</span>
+                        <span className="mt-1 block break-all text-sm font-semibold">{email}</span>
+                      </span>
+                    </a>
+                  )}
+                  {phone && (
+                    <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="flex items-start gap-4 rounded-xl border border-white/15 bg-white/5 p-5 transition hover:bg-white/10">
+                      <Phone size={21} className="mt-0.5 shrink-0 text-[#E5C65B]" />
+                      <span>
+                        <span className="block text-xs font-semibold uppercase tracking-wider text-white/50">Phone</span>
+                        <span className="mt-1 block text-sm font-semibold">{phone}</span>
+                      </span>
+                    </a>
+                  )}
+                  {address && (
+                    <div className="flex items-start gap-4 rounded-xl border border-white/15 bg-white/5 p-5">
+                      <MapPin size={21} className="mt-0.5 shrink-0 text-[#E5C65B]" />
+                      <span>
+                        <span className="block text-xs font-semibold uppercase tracking-wider text-white/50">Office address</span>
+                        <span className="mt-1 block whitespace-pre-line text-sm font-semibold">{address}</span>
+                      </span>
+                    </div>
+                  )}
+                  {websiteUrl && (
+                    <a href={websiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-start gap-4 rounded-xl border border-white/15 bg-white/5 p-5 transition hover:bg-white/10">
+                      <Globe size={21} className="mt-0.5 shrink-0 text-[#E5C65B]" />
+                      <span className="min-w-0">
+                        <span className="block text-xs font-semibold uppercase tracking-wider text-white/50">Website</span>
+                        <span className="mt-1 block break-all text-sm font-semibold">{websiteUrl}</span>
+                      </span>
+                    </a>
+                  )}
+                </div>
+
+                <div className="mt-8 grid gap-6 lg:grid-cols-2">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Customer rating distribution
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Verified and approved customer reviews by star rating.
+                    </p>
+                    {reviewStats.total > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={reviewStats.ratingDistribution}
+                            margin={{ top: 10, right: 10, left: -15, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis
+                              dataKey="rating"
+                              tickFormatter={(value) => `${value} star`}
+                              tick={{ fontSize: 11 }}
+                            />
+                            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <Tooltip
+                              formatter={(value) => [value, "Reviews"]}
+                              labelFormatter={(value) => `${value} star rating`}
+                            />
+                            <Bar dataKey="count" name="Reviews" fill="#A88416" radius={[6, 6, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No verified customer ratings yet.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Review activity
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Monthly verified review activity over the last 12 months.
+                    </p>
+                    {reviewStats.total > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart
+                            data={reviewStats.monthlyTrend}
+                            margin={{ top: 10, right: 15, left: -15, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis
+                              dataKey="month"
+                              tickFormatter={(value) => {
+                                const date = new Date(`${value}-01T00:00:00`);
+                                return Number.isNaN(date.getTime())
+                                  ? value
+                                  : date.toLocaleDateString("en", {
+                                      month: "short",
+                                      year: "2-digit",
+                                    });
+                              }}
+                              tick={{ fontSize: 10 }}
+                              interval="preserveStartEnd"
+                            />
+                            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <Tooltip formatter={(value) => [value, "Reviews"]} />
+                            <Line
+                              type="monotone"
+                              dataKey="count"
+                              name="Reviews"
+                              stroke="#034361"
+                              strokeWidth={3}
+                              dot={{ r: 4, fill: "#A88416" }}
+                              activeDot={{ r: 6 }}
+                            />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        Review activity will appear when customers submit verified reviews.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Listings by purpose
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Breakdown of currently authorized public listings.
+                    </p>
+                    {propertyStats.total > 0 && propertyStats.byListingType.length > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={propertyStats.byListingType}
+                              dataKey="count"
+                              nameKey="name"
+                              cx="50%"
+                              cy="45%"
+                              outerRadius={90}
+                              label={({ name, percent }) =>
+                                `${String(name).replaceAll("_", " ")} (${(percent * 100).toFixed(0)}%)`
+                              }
+                            >
+                              {propertyStats.byListingType.map((entry, index) => (
+                                <Cell
+                                  key={`${entry.name}-${index}`}
+                                  fill={["#034361", "#A88416", "#0D9488", "#7C3AED", "#64748b"][index % 5]}
+                                />
+                              ))}
+                            </Pie>
+                            <Tooltip formatter={(value) => [value, "Listings"]} />
+                            <Legend />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No public listings available for this breakdown.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] sm:p-6">
+                    <h3 className="text-lg font-bold text-[#01163f] dark:text-white">
+                      Listings by property type
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Property types represented in the company's public portfolio.
+                    </p>
+                    {propertyStats.total > 0 && propertyStats.byPropertyType.length > 0 ? (
+                      <div className="mt-5 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={propertyStats.byPropertyType}
+                            layout="vertical"
+                            margin={{ top: 5, right: 15, left: 10, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} />
+                            <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                            <YAxis
+                              type="category"
+                              dataKey="name"
+                              width={105}
+                              tickFormatter={(value) =>
+                                String(value).replaceAll("_", " ").toLowerCase()
+                                  .replace(/\b\w/g, (letter) => letter.toUpperCase())
+                              }
+                              tick={{ fontSize: 10 }}
+                            />
+                            <Tooltip formatter={(value) => [value, "Listings"]} />
+                            <Bar dataKey="count" name="Listings" fill="#034361" radius={[0, 6, 6, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="flex h-72 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                        No public property types to display yet.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+          </main>
+
+          <footer className="border-t border-slate-200 bg-white px-4 py-8 dark:border-white/10 dark:bg-[#08182a] sm:px-6 lg:px-8">
+            <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
+              <div>
+                <p className="font-bold text-[#01163f] dark:text-white">{company.name}</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  TALPLACE Verified Company
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <a href="#home" className="hover:text-[#A88416]">Home</a>
+                <a href="#about" className="hover:text-[#A88416]">About</a>
+                <a href="#properties" className="hover:text-[#A88416]">Properties</a>
+                <a href="#contact" className="hover:text-[#A88416]">Contact</a>
+                <Link href="/companies" className="hover:text-[#A88416]">Company directory</Link>
+              </div>
+              <p className="text-xs text-slate-400">
+                Powered by TALPLACE
+              </p>
+            </div>
+          </footer>
+        </>
+      )}
+
+      {loading && !company && (
+        <div className="flex min-h-[70vh] items-center justify-center px-4">
+          <div className="w-full max-w-xl animate-pulse">
+            <div className="h-8 w-48 rounded bg-slate-200 dark:bg-white/10" />
+            <div className="mt-5 h-14 w-full rounded bg-slate-200 dark:bg-white/10" />
+            <div className="mt-3 h-5 w-3/4 rounded bg-slate-200 dark:bg-white/10" />
+            <div className="mt-8 h-12 w-40 rounded bg-slate-200 dark:bg-white/10" />
+          </div>
+        </div>
+      )}
+
+      {error && !loading && (
+        <div className="flex min-h-[70vh] items-center justify-center px-4">
+          <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-[#102033]">
+            <Building2 size={42} className="mx-auto text-slate-400" />
+            <h1 className="mt-5 text-2xl font-bold text-[#01163f] dark:text-white">
+              Unable to load company website
+            </h1>
+            <p className="mt-3 text-sm leading-7 text-slate-500 dark:text-slate-400">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={() => loadProfile(1, undefined, appliedFilters)}
+              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#034361] px-5 py-3 text-sm font-bold text-white hover:bg-[#022f45]"
+            >
+              <RefreshCw size={16} /> Try again
+            </button>
+            <Link
+              href="/companies"
+              className="mt-4 block text-sm font-semibold text-[#034361] hover:underline dark:text-[#E5C65B]"
+            >
+              Back to company directory
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

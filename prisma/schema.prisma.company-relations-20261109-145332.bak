@@ -1,0 +1,1123 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+model User {
+  id                                                            String                       @id @default(cuid())
+  name                                                          String?
+  email                                                         String?                      @unique
+  emailVerified                                                 DateTime?
+  image                                                         String?
+  passwordHash                                                  String?
+  phone                                                         String?
+  role                                                          UserRole                     @default(SEEKER)
+  isActive                                                      Boolean                      @default(true)
+  createdAt                                                     DateTime                     @default(now())
+  updatedAt                                                     DateTime                     @updatedAt
+
+  accounts                                                      Account[]
+  AdminPasswordResetToken                                       AdminPasswordResetToken[]
+  AdminProfiles                                                 AdminProfiles?
+  agentProfile                                                  AgentProfile?
+  conversations                                                 Conversation[]
+  DashboardActivities                                           DashboardActivities[]
+  favorites                                                     Favorite[]
+  inspections                                                   Inspection[]
+  Invoices                                                      Invoices[]
+  messages                                                      Message[]                    @relation("MessageSender")
+  propertyOffers                                                PropertyOffer[]
+  propertyOfferResponses                                        PropertyOfferResponse[]
+  MisconductReport_MisconductReport_reportedUserIdToUser        MisconductReport[]           @relation("MisconductReport_reportedUserIdToUser")
+  MisconductReport_MisconductReport_reporterIdToUser            MisconductReport[]           @relation("MisconductReport_reporterIdToUser")
+  MisconductReportAttachment                                    MisconductReportAttachment[]
+  MisconductReportMessage                                       MisconductReportMessage[]
+  MisconductReportNote                                          MisconductReportNote[]
+  representationNegotiations                                   RepresentationNegotiation[]
+
+  PlatformTransactions                                          PlatformTransactions[]
+  properties                                                    Property[]                   @relation("PropertyOwner")
+  sessions                                                      Session[]
+  SupportConversation_SupportConversation_assignedAdminIdToUser SupportConversation[]        @relation("SupportConversation_assignedAdminIdToUser")
+  SupportConversation_SupportConversation_userIdToUser          SupportConversation[]        @relation("SupportConversation_userIdToUser")
+  SupportMessage                                                SupportMessage[]
+  UserTrustedDevice                                             UserTrustedDevice[]
+  passwordResetTokens                                           PasswordResetToken[]
+
+  createdCompanies     Company[]        @relation("CompanyCreator")
+  companyMemberships   CompanyMember[]
+  @@index([role])
+}
+
+
+model AdminNotifications {
+  id          String    @id
+  title       String    @db.VarChar(200)
+  message     String
+  type        String    @default("system") @db.VarChar(40)
+  priority    String    @default("medium") @db.VarChar(20)
+  href        String    @default("/admin")
+  relatedId   String?
+  relatedType String?   @db.VarChar(60)
+  unread      Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  readAt      DateTime? @db.Timestamptz(6)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([type])
+  @@index([unread])
+}
+
+
+model AgentReviews {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customer  String   @db.VarChar(150)
+  agent     String   @db.VarChar(150)
+  rating    Int      @db.SmallInt
+  comment   String
+  status    String   @default("Pending") @db.VarChar(20)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([status])
+}
+
+
+model BlogPost {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title         String   @db.VarChar(255)
+  author        String   @db.VarChar(150)
+  category      String   @default("Buying Guide") @db.VarChar(100)
+  description   String   @db.VarChar(300)
+  content       String
+  featuredImage String   @default("")
+  featuredAlt   String   @default("")
+  contentImages Json     @default("[]")
+  status        String   @default("Draft") @db.VarChar(20)
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([status])
+}
+
+
+model Company {
+  id                 String        @id @default(cuid())
+  name               String        @db.VarChar(150)
+  slug               String        @unique @db.VarChar(180)
+  registrationNumber String?       @db.VarChar(100)
+
+  email              String?       @db.VarChar(255)
+  phone              String?       @db.VarChar(50)
+  website            String?       @db.VarChar(255)
+
+  address            String
+  city               String?       @db.VarChar(100)
+  state              String?       @db.VarChar(100)
+  country            String        @default("Nigeria") @db.VarChar(100)
+  description        String        @default("")
+
+  logoPath           String?
+
+  status             CompanyStatus @default(PENDING_REVIEW)
+  rejectionReason    String?
+  submittedAt        DateTime      @default(now()) @db.Timestamptz(6)
+  reviewedAt         DateTime?     @db.Timestamptz(6)
+  reviewedById       String?
+  suspendedAt        DateTime?     @db.Timestamptz(6)
+
+  createdById        String
+  createdAt          DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime      @updatedAt @db.Timestamptz(6)
+
+  creator            User          @relation("CompanyCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  members            CompanyMember[]
+  documents          CompanyDocument[]
+
+  @@index([createdById])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([name])
+}
+
+model CompanyMember {
+  id        String           @id @default(cuid())
+  companyId String
+  userId    String
+  role      CompanyMemberRole @default(MEMBER)
+
+  createdAt DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(6)
+
+  company   Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, userId])
+  @@index([userId])
+  @@index([companyId, role])
+}
+
+model CompanyDocument {
+  id               String              @id @default(cuid())
+  companyId        String
+  type             CompanyDocumentType
+
+  filePath         String
+  originalFileName String              @db.VarChar(255)
+  mimeType         String              @db.VarChar(150)
+  fileSize         Int
+
+  uploadedById     String
+  reviewedById     String?
+  reviewedAt       DateTime?           @db.Timestamptz(6)
+  reviewNote       String?
+
+  createdAt        DateTime            @default(now()) @db.Timestamptz(6)
+
+  company          Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, type])
+  @@index([uploadedById])
+}
+model CompanyProfile {
+  id          Int      @id @default(1)
+  companyName String   @default("TALPLACE") @db.VarChar(150)
+  email       String   @default("") @db.VarChar(255)
+  phone       String   @default("") @db.VarChar(50)
+  website     String   @default("") @db.VarChar(255)
+  address     String   @default("")
+  description String   @default("")
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @db.Timestamptz(6)
+}
+
+
+model CustomerReviews {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customer  String   @db.VarChar(150)
+  subject   String   @db.VarChar(200)
+  rating    Int      @db.SmallInt
+  comment   String
+  status    String   @default("Pending") @db.VarChar(20)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([status])
+}
+
+
+model FAQ {
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  question  String
+  answer    String
+  category  String   @default("General")
+  status    String   @default("Draft")
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([category])
+  @@index([createdAt(sort: Desc)])
+  @@index([status])
+}
+
+model AdminRoles {
+  id          String   @id
+  name        String   @db.VarChar(100)
+  description String
+  permissions Json     @default("[]")
+  status      String   @default("Active") @db.VarChar(10)
+  system      Boolean  @default(false)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @db.Timestamptz(6)
+}
+
+
+model UserTrustedDevice {
+  id         String   @id
+  userId     String
+  tokenHash  String   @unique
+  deviceName String
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  User       User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId], map: "user_trusted_device_user_id_idx")
+}
+
+
+model SupportMessage {
+  id                  String              @id @default(dbgenerated("(gen_random_uuid())::text"))
+  conversationId      String
+  senderId            String
+  senderRole          String              @db.VarChar(10)
+  body                String
+  readAt              DateTime?           @db.Timestamptz(6)
+  createdAt           DateTime            @default(now()) @db.Timestamptz(6)
+  SupportConversation SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  User                User                @relation(fields: [senderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([conversationId, createdAt])
+  @@index([conversationId, senderRole], map: "SupportMessage_unread_idx", where: raw("(\"readAt\" IS NULL)"))
+}
+
+
+model SupportConversation {
+  id                                             String           @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId                                         String
+  subject                                        String           @default("Live support") @db.VarChar(200)
+  status                                         String           @default("Open") @db.VarChar(20)
+  priority                                       String           @default("Normal") @db.VarChar(20)
+  assignedAdminId                                String?
+  lastMessageAt                                  DateTime         @default(now()) @db.Timestamptz(6)
+  createdAt                                      DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt                                      DateTime         @default(now()) @db.Timestamptz(6)
+  User_SupportConversation_assignedAdminIdToUser User?            @relation("SupportConversation_assignedAdminIdToUser", fields: [assignedAdminId], references: [id], onUpdate: NoAction)
+  User_SupportConversation_userIdToUser          User             @relation("SupportConversation_userIdToUser", fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  SupportMessage                                 SupportMessage[]
+
+  @@index([lastMessageAt(sort: Desc)])
+  @@index([userId])
+}
+
+
+
+model PlatformTransactions {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reference   String    @unique @db.VarChar(150)
+  userId      String?
+  amount      Decimal   @db.Decimal(14, 2)
+  currency    String    @default("NGN") @db.VarChar(3)
+  type        String    @default("OTHER") @db.VarChar(40)
+  status      String    @default("PENDING") @db.VarChar(20)
+  description String    @default("")
+  paidAt      DateTime? @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @db.Timestamptz(6)
+  User        User?     @relation(fields: [userId], references: [id], onUpdate: NoAction)
+
+  @@index([status, paidAt])
+}
+
+
+model Invoices {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invoiceNumber String    @unique @db.VarChar(100)
+  userId        String?
+  description   String
+  amount        Decimal   @db.Decimal(14, 2)
+  currency      String    @default("NGN") @db.VarChar(3)
+  status        String    @default("PENDING") @db.VarChar(20)
+  dueAt         DateTime? @db.Timestamptz(6)
+  paidAt        DateTime? @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @db.Timestamptz(6)
+  User          User?     @relation(fields: [userId], references: [id], onUpdate: NoAction)
+
+  @@index([status, createdAt])
+}
+
+
+model AdminPasswordResetToken {
+  id        String    @id
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  User      User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId], map: "admin_password_reset_user_id_idx")
+}
+
+
+model AdminProfiles {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique
+  bio       String   @default("") @db.VarChar(500)
+  photoUrl  String   @default("")
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+  User      User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId])
+}
+
+
+model DashboardActivities {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type        String   @db.VarChar(60)
+  title       String   @db.VarChar(200)
+  description String   @default("")
+  userId      String?
+  metadata    Json     @default("{}")
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  User        User?    @relation(fields: [userId], references: [id], onUpdate: NoAction)
+
+  @@index([createdAt(sort: Desc)])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model AgentProfile {
+  id               String         @id @default(cuid())
+  userId           String         @unique
+  agencyName       String?
+  bio              String?
+  licenseNumber    String?
+  isVerified       Boolean        @default(false)
+  verificationNote String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verificationStatus AgentVerificationStatus @default(PENDING)
+verifiedAt         DateTime?
+verifiedById       String?
+rejectionReason    String?
+  conversations    Conversation[]
+  inspections      Inspection[]
+  properties       Property[]
+  representationRequests RepresentationRequest[]
+representationAgreements RepresentationAgreement[]
+agentPropertyReposts AgentPropertyRepost[]
+  
+}
+
+
+model PropertyOfferResponse {
+  id          String   @id @default(cuid())
+  offerId     String
+  responderId String
+  amount      Decimal  @db.Decimal(14, 2)
+  message     String?
+  createdAt   DateTime @default(now())
+
+  offer       PropertyOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  responder   User          @relation(fields: [responderId], references: [id])
+
+  @@index([offerId, createdAt])
+}
+
+model Property {
+  id             String          @id @default(cuid())
+  title          String
+  slug           String          @unique
+  description    String
+  type           PropertyType
+  listingType    ListingType
+   status         PropertyStatus  @default(DRAFT)
+  availabilityStatus PropertyAvailabilityStatus @default(AVAILABLE)
+  availabilityUpdatedAt DateTime @default(now())
+
+  // Admin rejection information
+  rejectionReason String?
+  rejectedAt      DateTime?
+
+  // Admin property reporting
+  reported        Boolean   @default(false)
+  reportedAt      DateTime?
+
+  price          Decimal         @db.Decimal(14, 2)
+  currency       String          @default("NGN")
+  address        String
+  city           String
+  state          String
+  country        String          @default("Nigeria")
+  bedrooms       Int?
+  bathrooms      Int?
+  toilets        Int?
+  parkingSpaces  Int?
+  area           Decimal?        @db.Decimal(12, 2)
+  areaUnit       String?         @default("sqm")
+  furnished      Boolean         @default(false)
+  featured       Boolean         @default(false)
+  ownerId        String
+  agentProfileId String?
+  publishedAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  conversations  Conversation[]
+  favorites      Favorite[]
+  inspections    Inspection[]
+  agent          AgentProfile?   @relation(fields: [agentProfileId], references: [id])
+  owner          User            @relation("PropertyOwner", fields: [ownerId], references: [id])
+  images         PropertyImage[]
+  videos         PropertyVideo[]
+  offers                PropertyOffer[]
+  representationRequests RepresentationRequest[]
+  representationAgreements RepresentationAgreement[]
+  agentReposts AgentPropertyRepost[]
+  pricePeriod  String?
+  yearBuilt    Int?
+  amenities    String[]  @default([])
+  verified     Boolean   @default(false)
+  verifiedAt   DateTime?
+  isNewHome    Boolean   @default(false)
+  priceNegotiable Boolean @default(false)
+isQuickSale     Boolean @default(false)
+
+  @@index([status, listingType])
+  @@index([availabilityStatus, status, listingType])
+  @@index([city, state])
+  @@index([ownerId])
+  @@index([agentProfileId])
+  @@index([featured])
+}
+
+
+model PropertyImage {
+  id              String   @id @default(cuid())
+  propertyId      String
+  url             String
+  publicId        String?
+  privatePublicId String?
+  privateFormat   String?
+  altText         String?
+  position        Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, position])
+}
+
+model PropertyVideo {
+  id              String   @id @default(cuid())
+  propertyId      String
+  url             String
+  publicId        String?
+  privatePublicId String?
+  privateFormat   String?
+  position        Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, position])
+}
+
+
+model PropertyOffer {
+  id             String             @id @default(cuid())
+  propertyId     String
+  buyerId        String
+  offeredPrice   Decimal            @db.Decimal(14, 2)
+  message        String?
+  counterPrice   Decimal?           @db.Decimal(14, 2)
+  status         PropertyOfferStatus @default(PENDING)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  responses      PropertyOfferResponse[]
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  buyer    User     @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, status])
+  @@index([buyerId, createdAt])
+}
+
+
+
+
+model MisconductReport {
+  id                                         String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reporterId                                 String
+  reportedUserId                             String?
+  propertyId                                 String?
+  title                                      String                       @db.VarChar(200)
+  description                                String
+  category                                   String                       @db.VarChar(80)
+  reportedUserName                           String?                      @db.VarChar(200)
+  reportedUserEmail                          String?                      @db.VarChar(320)
+  reportedUserRole                           String?                      @db.VarChar(50)
+  location                                   String?                      @db.VarChar(200)
+  priority                                   String                       @default("Medium") @db.VarChar(20)
+  status                                     String                       @default("Pending") @db.VarChar(30)
+  createdAt                                  DateTime                     @default(now()) @db.Timestamptz(6)
+  updatedAt                                  DateTime                     @default(now()) @db.Timestamptz(6)
+  User_MisconductReport_reportedUserIdToUser User?                        @relation("MisconductReport_reportedUserIdToUser", fields: [reportedUserId], references: [id], onUpdate: NoAction)
+  User_MisconductReport_reporterIdToUser     User                         @relation("MisconductReport_reporterIdToUser", fields: [reporterId], references: [id], onUpdate: NoAction)
+  MisconductReportAttachment                 MisconductReportAttachment[]
+  MisconductReportMessage                    MisconductReportMessage[]
+  MisconductReportNote                       MisconductReportNote[]
+
+  @@index([createdAt(sort: Desc)])
+  @@index([reporterId])
+  @@index([status])
+}
+
+model MisconductReportAttachment {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reportId         String           @db.Uuid
+  uploadedById     String
+  fileName         String           @db.VarChar(255)
+  fileUrl          String
+  mimeType         String?          @db.VarChar(150)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(6)
+  MisconductReport MisconductReport @relation(fields: [reportId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  User             User             @relation(fields: [uploadedById], references: [id], onUpdate: NoAction)
+
+  @@index([reportId])
+}
+
+model MisconductReportMessage {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reportId         String           @db.Uuid
+  senderId         String
+  senderRole       String           @db.VarChar(20)
+  message          String
+  createdAt        DateTime         @default(now()) @db.Timestamptz(6)
+  MisconductReport MisconductReport @relation(fields: [reportId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  User User @relation(fields: [senderId], references: [id], onUpdate: NoAction)
+
+  @@index([reportId, createdAt], map: "MisconductReportMessage_reportId_idx")
+}
+
+
+
+model MisconductReportNote {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reportId         String           @db.Uuid
+  authorId         String
+  note             String
+  createdAt        DateTime         @default(now()) @db.Timestamptz(6)
+  User             User             @relation(fields: [authorId], references: [id], onUpdate: NoAction)
+  MisconductReport MisconductReport @relation(fields: [reportId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([reportId, createdAt], map: "MisconductReportNote_reportId_idx")
+}
+
+
+
+model Inspection {
+  id             String           @id @default(cuid())
+  propertyId     String
+  userId         String
+  agentProfileId String?
+  scheduledAt    DateTime
+  status         InspectionStatus @default(PENDING)
+  note           String?
+  adminNote      String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  agent          AgentProfile?    @relation(fields: [agentProfileId], references: [id])
+  property       Property         @relation(fields: [propertyId], references: [id])
+  user           User             @relation(fields: [userId], references: [id])
+
+  @@index([userId, status])
+  @@index([propertyId, scheduledAt])
+  @@index([agentProfileId, scheduledAt])
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String
+  propertyId String
+  createdAt  DateTime @default(now())
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+  @@index([propertyId])
+}
+
+model Conversation {
+  id             String        @id @default(cuid())
+  userId         String
+  agentProfileId String?
+  propertyId     String?
+  subject        String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  agent          AgentProfile? @relation(fields: [agentProfileId], references: [id])
+  property       Property?     @relation(fields: [propertyId], references: [id])
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages       Message[]
+
+  @@index([userId, updatedAt])
+  @@index([agentProfileId, updatedAt])
+}
+
+model Message {
+  id             String        @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String
+  status         MessageStatus @default(SENT)
+  createdAt      DateTime      @default(now())
+  conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User          @relation("MessageSender", fields: [senderId], references: [id])
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+}
+
+model HeroSlide {
+  id                  String           @id @default(cuid())
+  title               String
+  description         String
+  badgeText           String?
+  buttonText          String           @default("Explore Properties")
+  buttonLink          String           @default("/properties")
+  secondaryButtonText String?          @default("Meet Our Agents")
+  secondaryButtonLink String?          @default("/agents")
+  status              String           @default("Active")
+  position            Int              @default(0)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @default(now()) @updatedAt
+  images       Json             @default("[]")
+  imageRecords HeroSlideImage[]
+
+  @@index([status, position])
+  @@index([createdAt(sort: Desc)])
+  @@index([status])
+}
+
+model HeroSlideImage {
+  id          String    @id @default(cuid())
+  heroSlideId String
+  url         String
+  publicId    String?
+  position    Int       @default(0)
+  createdAt   DateTime  @default(now())
+  heroSlide   HeroSlide @relation(fields: [heroSlideId], references: [id], onDelete: Cascade)
+
+  @@index([heroSlideId, position])
+}
+
+
+
+model ManagementTeam {
+  id        String   @id @db.Uuid
+  name      String
+  role      String
+  email     String?
+  bio       String
+  image     String?
+  featured  Boolean  @default(false)
+  status    String   @default("Active")
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([featured])
+  @@index([status])
+}
+
+model ManagementTeamMember {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  imageUrl  String?
+  bio       String?
+  featured  Boolean  @default(false)
+  position  Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, position])
+}
+
+
+model OwnerReviews {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customer  String   @db.VarChar(150)
+  owner     String   @db.VarChar(200)
+  rating    Int      @db.SmallInt
+  comment   String
+  status    String   @default("Pending") @db.VarChar(20)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([status])
+}
+
+
+model PlatformSettings {
+  id                       Int      @id @default(1)
+  platformName             String   @default("TALPLACE") @db.VarChar(150)
+  supportEmail             String   @default("support@talplace.com") @db.VarChar(255)
+  supportPhone             String   @default("+234 800 000 0000") @db.VarChar(50)
+  currency                 String   @default("NGN") @db.VarChar(10)
+  timezone                 String   @default("Africa/Lagos") @db.VarChar(100)
+  allowRegistration        Boolean  @default(true)
+  requireEmailVerification Boolean  @default(true)
+  requireAgentVerification Boolean  @default(true)
+  autoApproveListings      Boolean  @default(false)
+  allowShortlet            Boolean  @default(true)
+  allowPropertyRent        Boolean  @default(true)
+  allowPropertySale        Boolean  @default(true)
+  maxImages                Int      @default(10)
+  maintenanceMode          Boolean  @default(false)
+  emailNotifications       Boolean  @default(true)
+  inspectionNotifications  Boolean  @default(true)
+  messageNotifications     Boolean  @default(true)
+  newUserAlerts            Boolean  @default(true)
+  twoFactorAuth            Boolean  @default(false)
+  sessionTimeout           Int      @default(30)
+  createdAt                DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt                DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model user_sessions {
+  sid    String   @id(map: "session_pkey") @db.VarChar
+  sess   Json     @db.Json
+  expire DateTime @db.Timestamp(6)
+
+  @@index([expire], map: "IDX_session_expire")
+}
+
+
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId], map: "password_reset_tokens_user_id_idx")
+  @@map("password_reset_tokens")
+}
+
+
+model RepresentationAgreement {
+  id                String   @id @default(cuid())
+  requestId         String   @unique
+  propertyId        String
+  agentProfileId    String
+  commissionPercent Decimal  @db.Decimal(5, 2)
+  commissionBasis   String   @default("SALE_PRICE")
+  exclusivity       Boolean  @default(false)
+  terms             String
+  status            String   @default("PENDING_ACCEPTANCE")
+  ownerAcceptedAt   DateTime?
+  agentAcceptedAt   DateTime?
+  startsAt          DateTime?
+  endsAt            DateTime?
+  revokedAt         DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  negotiations RepresentationNegotiation[]
+  agentReposts AgentPropertyRepost[]
+
+    // Payment conditions
+  paymentCondition String @default("AFTER_COMPLETION")
+  paymentNotes     String?
+
+  // Negotiation and final terms version
+  termsVersion       Int      @default(1)
+  ownerAcceptedVersion Int?
+  agentAcceptedVersion Int?
+  durationDays Int?
+
+  // Final agreement confirmation
+  finalizedAt       DateTime?
+  activatedAt       DateTime?
+
+  request  RepresentationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  property Property              @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  agent    AgentProfile          @relation(fields: [agentProfileId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, status])
+  @@index([agentProfileId, status])
+}
+
+
+enum AgentPropertyRepostStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+model AgentPropertyRepost {
+  id             String   @id @default(cuid())
+
+  propertyId     String
+  agentProfileId String
+  agreementId    String
+
+  title          String
+  slug           String   @unique
+  description    String
+
+  type           PropertyType
+  listingType    ListingType
+
+  price          Decimal  @db.Decimal(14, 2)
+  currency       String   @default("NGN")
+
+  address        String
+  city           String
+  state          String
+  country        String   @default("Nigeria")
+
+  bedrooms       Int?
+  bathrooms      Int?
+  toilets        Int?
+  parkingSpaces  Int?
+
+  area           Decimal? @db.Decimal(12, 2)
+  areaUnit       String?  @default("sqm")
+
+  furnished      Boolean  @default(false)
+
+  pricePeriod    String?
+  yearBuilt      Int?
+  amenities      String[] @default([])
+
+  priceNegotiable Boolean @default(false)
+  isQuickSale     Boolean @default(false)
+
+  status          AgentPropertyRepostStatus @default(DRAFT)
+
+  submittedAt     DateTime?
+  reviewedAt      DateTime?
+  reviewedById    String?
+  rejectionReason String?
+
+  publishedAt     DateTime?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  property        Property              @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  agent           AgentProfile          @relation(fields: [agentProfileId], references: [id], onDelete: Cascade)
+  agreement       RepresentationAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+
+  media           AgentPropertyRepostMedia[]
+
+  @@index([propertyId, status])
+  @@index([agentProfileId, status])
+  @@index([agreementId])
+  @@index([status, submittedAt])
+}
+
+model AgentPropertyRepostMedia {
+  id              String   @id @default(cuid())
+
+  repostId        String
+
+  mediaType       String
+
+  url             String
+  publicId        String?
+
+  privatePublicId String?
+  privateFormat   String?
+
+  altText         String?
+  position        Int      @default(0)
+
+  createdAt       DateTime @default(now())
+
+ repost AgentPropertyRepost @relation(fields: [repostId], references: [id], onDelete: Cascade)
+
+  @@index([repostId, position])
+}
+
+
+model RepresentationNegotiation {
+  id          String   @id @default(cuid())
+  agreementId String
+  proposerId  String
+
+  commissionPercent Decimal @db.Decimal(5, 2)
+  commissionBasis   String  @default("SALE_PRICE")
+  durationDays      Int
+  exclusivity       Boolean @default(false)
+  paymentCondition  String  @default("AFTER_COMPLETION")
+  paymentNotes      String?
+  terms             String?
+
+  // Proposal tracking
+  termsVersion Int      @default(1)
+  status       String   @default("PROPOSED")
+  respondedAt  DateTime?
+  responseNote String?
+
+  // Users who have hidden this proposal from their own history view.
+  hiddenByUserIds String[] @default([])
+
+  createdAt DateTime @default(now())
+
+agreement RepresentationAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+
+proposer User @relation(fields: [proposerId], references: [id], onDelete: Cascade)
+
+  @@index([agreementId, createdAt])
+  @@index([agreementId, termsVersion])
+  @@index([proposerId])
+}
+
+
+
+model RepresentationRequest {
+  id                 String   @id @default(cuid())
+  propertyId         String
+  agentProfileId     String
+  proposedCommission Decimal  @db.Decimal(5, 2)
+  message            String
+  status             RepresentationRequestStatus @default(PENDING)
+  ownerResponse      String?
+
+  // Agent users who have hidden this request from their own dashboard.
+  hiddenByAgentUserIds String[] @default([])
+  agreement          RepresentationAgreement?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  property Property     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  agent    AgentProfile @relation(fields: [agentProfileId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, agentProfileId])
+  @@index([propertyId, status])
+  @@index([agentProfileId, status])
+}
+
+enum RepresentationRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  EXPIRED
+}
+
+
+enum CompanyStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum CompanyMemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum CompanyDocumentType {
+  REGISTRATION_CERTIFICATE
+  SUPPORTING_PROOF
+}
+
+enum UserRole {
+  ADMIN
+  AGENT
+  LANDLORD
+  SEEKER
+}
+
+enum PropertyType {
+  HOUSE
+  APARTMENT
+  DUPLEX
+  LAND
+  COMMERCIAL
+  OFFICE
+  OTHER
+}
+
+enum ListingType {
+  SALE
+  RENT
+  SHORT_LET
+}
+
+enum PropertyAvailabilityStatus {
+  AVAILABLE
+  RENTED
+  SOLD
+  UNAVAILABLE
+}
+
+enum PropertyStatus {
+  DRAFT
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+enum InspectionStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum MessageStatus {
+  SENT
+  READ
+}
+
+
+enum AgentVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  SUSPENDED
+  REVOKED
+}
+
+
+enum PropertyOfferStatus {
+  PENDING
+  COUNTERED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  EXPIRED
+}
+
+

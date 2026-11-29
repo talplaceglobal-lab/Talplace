@@ -1,0 +1,528 @@
+const express = require("express");
+const multer = require("multer");
+const path = require("path");
+const fs = require("fs");
+const crypto = require("crypto");
+
+const pool = require("../db/pool.cjs");
+const requireUserAuth = require("../middleware/requireUserAuth.cjs");
+
+const router = express.Router();
+
+const uploadDirectory = path.join(
+  __dirname,
+  "../private-uploads/companies"
+);
+
+fs.mkdirSync(uploadDirectory, { recursive: true });
+
+const allowedDocumentTypes = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+]);
+
+const allowedLogoTypes = new Set([
+  "image/jpeg",
+  "image/png",
+]);
+
+const extensionByMime = {
+  "application/pdf": ".pdf",
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+};
+
+const storage = multer.diskStorage({
+  destination: (_req, _file, callback) => {
+    callback(null, uploadDirectory);
+  },
+
+  filename: (_req, file, callback) => {
+    const extension = extensionByMime[file.mimetype];
+
+    callback(null, `${crypto.randomUUID()}${extension}`);
+  },
+});
+
+const upload = multer({
+  storage,
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+    files: 7,
+    fields: 12,
+    fieldSize: 10 * 1024,
+  },
+  fileFilter: (_req, file, callback) => {
+    const isLogo = file.fieldname === "logo";
+
+    const allowedTypes = isLogo
+      ? allowedLogoTypes
+      : allowedDocumentTypes;
+
+    if (!allowedTypes.has(file.mimetype)) {
+      return callback(
+        new Error(
+          isLogo
+            ? "Company logos must be JPG or PNG images."
+            : "Documents must be PDF, JPG, or PNG files."
+        )
+      );
+    }
+
+    callback(null, true);
+  },
+});
+
+function clean(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function removeUploadedFiles(files) {
+  for (const file of files || []) {
+    if (file?.path) {
+      fs.unlink(file.path, () => {});
+    }
+  }
+}
+
+function getUploadedFiles(req) {
+  return Object.values(req.files || {}).flat();
+}
+
+function hasValidFileSignature(file) {
+  const descriptor = fs.openSync(file.path, "r");
+
+  try {
+    const buffer = Buffer.alloc(8);
+    const bytesRead = fs.readSync(descriptor, buffer, 0, 8, 0);
+    const header = buffer.subarray(0, bytesRead);
+
+    if (file.mimetype === "application/pdf") {
+      return header.subarray(0, 5).toString() === "%PDF-";
+    }
+
+    if (file.mimetype === "image/png") {
+      return (
+        header.length >= 8 &&
+        header.subarray(0, 8).equals(
+          Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+        )
+      );
+    }
+
+    if (file.mimetype === "image/jpeg") {
+      return (
+        header.length >= 3 &&
+        header[0] === 0xff &&
+        header[1] === 0xd8 &&
+        header[2] === 0xff
+      );
+    }
+
+    return false;
+  } finally {
+    fs.closeSync(descriptor);
+  }
+}
+
+function makeSlug(value) {
+  const slug = value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 160);
+
+  return slug || "company";
+}
+
+function privateRelativePath(file) {
+  return path
+    .relative(path.join(__dirname, ".."), file.path)
+    .split(path.sep)
+    .join("/");
+}
+
+function parseCompanyFields(body) {
+  return {
+    name: clean(body.name),
+    registrationNumber: clean(body.registrationNumber),
+    email: clean(body.email).toLowerCase(),
+    phone: clean(body.phone),
+    website: clean(body.website),
+    address: clean(body.address),
+    city: clean(body.city),
+    state: clean(body.state),
+    country: clean(body.country) || "Nigeria",
+    description: clean(body.description),
+  };
+}
+
+function validateCompanyFields(values) {
+  if (!values.name || !values.address) {
+    return "Company name and address are required.";
+  }
+
+  if (values.name.length > 150) {
+    return "Company name must not exceed 150 characters.";
+  }
+
+  if (values.registrationNumber.length > 100) {
+    return "Registration number must not exceed 100 characters.";
+  }
+
+  if (values.email.length > 254 || values.phone.length > 50) {
+    return "Email or phone number exceeds the allowed length.";
+  }
+
+  if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
+    return "Enter a valid company email address.";
+  }
+
+  if (values.website) {
+    if (values.website.length > 255) {
+      return "Website address must not exceed 255 characters.";
+    }
+
+    try {
+      const websiteUrl = new URL(values.website);
+
+      if (
+        !["http:", "https:"].includes(websiteUrl.protocol) ||
+        !websiteUrl.hostname ||
+        websiteUrl.username ||
+        websiteUrl.password
+      ) {
+        return "Enter a valid company website beginning with https:// or http://.";
+      }
+    } catch {
+      return "Enter a valid company website beginning with https:// or http://.";
+    }
+  }
+
+  if (values.address.length > 2000) {
+    return "Company address is too long.";
+  }
+
+  if (
+    values.city.length > 100 ||
+    values.state.length > 100 ||
+    values.country.length > 100
+  ) {
+    return "One or more location fields exceed the allowed length.";
+  }
+
+  if (values.description.length > 5000) {
+    return "Company description must not exceed 5,000 characters.";
+  }
+
+  return null;
+}
+
+/**
+ * POST /api/companies
+ *
+ * Creates a company and its OWNER membership.
+ * Any authenticated account may register a company.
+ *
+ * Multipart fields:
+ * - name
+ * - address
+ * - registrationNumber (optional)
+ * - email (optional)
+ * - phone (optional)
+ * - website (optional)
+ * - city (optional)
+ * - state (optional)
+ * - country (optional)
+ * - description (optional)
+ *
+ * Files:
+ * - logo (optional, one JPG/PNG)
+ * - registrationCertificate (required, one PDF/JPG/PNG)
+ * - supportingProof (optional, up to five PDF/JPG/PNG files)
+ */
+router.post(
+  "/",
+  requireUserAuth,
+  (req, res) => {
+    upload.fields([
+      { name: "logo", maxCount: 1 },
+      { name: "registrationCertificate", maxCount: 1 },
+      { name: "supportingProof", maxCount: 5 },
+    ])(req, res, async (uploadError) => {
+      if (uploadError) {
+        removeUploadedFiles(getUploadedFiles(req));
+
+        const isLimitError = uploadError instanceof multer.MulterError;
+
+        return res.status(isLimitError ? 400 : 415).json({
+          success: false,
+          message: uploadError.message || "Unable to upload company files.",
+        });
+      }
+
+      const uploadedFiles = getUploadedFiles(req);
+      let client;
+      let transactionStarted = false;
+      let committed = false;
+
+      try {
+        const values = parseCompanyFields(req.body);
+        const validationError = validateCompanyFields(values);
+
+        if (validationError) {
+          removeUploadedFiles(uploadedFiles);
+
+          return res.status(400).json({
+            success: false,
+            message: validationError,
+          });
+        }
+
+        const certificate = req.files?.registrationCertificate?.[0];
+
+        if (!certificate) {
+          removeUploadedFiles(uploadedFiles);
+
+          return res.status(400).json({
+            success: false,
+            message: "Upload your company registration certificate.",
+          });
+        }
+
+        for (const file of uploadedFiles) {
+          if (
+            file.fieldname === "logo" &&
+            file.size > 3 * 1024 * 1024
+          ) {
+            removeUploadedFiles(uploadedFiles);
+
+            return res.status(400).json({
+              success: false,
+              message: "Company logo must not exceed 3 MB.",
+            });
+          }
+
+          if (!hasValidFileSignature(file)) {
+            removeUploadedFiles(uploadedFiles);
+
+            return res.status(415).json({
+              success: false,
+              message: `The uploaded file "${file.originalname}" does not match its declared file type.`,
+            });
+          }
+        }
+
+        client = await pool.connect();
+        await client.query("BEGIN");
+        transactionStarted = true;
+
+        const baseSlug = makeSlug(values.name);
+
+        // Serialize slug allocation for companies with the same base slug.
+        await client.query(
+          "SELECT pg_advisory_xact_lock(hashtext($1))",
+          [baseSlug]
+        );
+
+        let slug = baseSlug;
+        let suffix = 1;
+
+        while (true) {
+          const existing = await client.query(
+            `SELECT 1 FROM "Company" WHERE slug = $1 LIMIT 1`,
+            [slug]
+          );
+
+          if (existing.rows.length === 0) break;
+
+          suffix += 1;
+          slug = `${baseSlug}-${suffix}`;
+        }
+
+        const logo = req.files?.logo?.[0] || null;
+
+        const companyResult = await client.query(
+          `
+          INSERT INTO "Company" (
+            name,
+            slug,
+            "registrationNumber",
+            email,
+            phone,
+            website,
+            address,
+            city,
+            state,
+            country,
+            description,
+            "logoPath",
+            "createdById"
+          )
+          VALUES (
+            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
+          )
+          RETURNING
+            id,
+            name,
+            slug,
+            status,
+            "createdAt"
+          `,
+          [
+            values.name,
+            slug,
+            values.registrationNumber || null,
+            values.email || null,
+            values.phone || null,
+            values.website || null,
+            values.address,
+            values.city || null,
+            values.state || null,
+            values.country,
+            values.description,
+            logo ? privateRelativePath(logo) : null,
+            req.user.id,
+          ]
+        );
+
+        const company = companyResult.rows[0];
+
+        await client.query(
+          `
+          INSERT INTO "CompanyMember" (
+            "companyId",
+            "userId",
+            role
+          )
+          VALUES ($1, $2, 'OWNER')
+          `,
+          [company.id, req.user.id]
+        );
+
+        for (const file of uploadedFiles) {
+          if (file.fieldname === "logo") continue;
+
+          const documentType =
+            file.fieldname === "registrationCertificate"
+              ? "REGISTRATION_CERTIFICATE"
+              : "SUPPORTING_PROOF";
+
+          await client.query(
+            `
+            INSERT INTO "CompanyDocument" (
+              "companyId",
+              type,
+              "filePath",
+              "originalFileName",
+              "mimeType",
+              "fileSize",
+              "uploadedById"
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            `,
+            [
+              company.id,
+              documentType,
+              privateRelativePath(file),
+              path.basename(file.originalname).slice(0, 255),
+              file.mimetype,
+              file.size,
+              req.user.id,
+            ]
+          );
+        }
+
+        await client.query("COMMIT");
+        committed = true;
+
+        return res.status(201).json({
+          success: true,
+          message:
+            "Your company has been submitted for administrator review.",
+          company,
+        });
+      } catch (error) {
+        if (transactionStarted && !committed && client) {
+          await client.query("ROLLBACK").catch(() => {});
+        }
+
+        console.error("Company registration failed:", error);
+
+        if (!committed) {
+          removeUploadedFiles(uploadedFiles);
+        }
+
+        if (error.code === "23505") {
+          return res.status(409).json({
+            success: false,
+            message:
+              "A company with these details may already exist. Please try again.",
+          });
+        }
+
+        return res.status(500).json({
+          success: false,
+          message: "Unable to register your company. Please try again.",
+        });
+      } finally {
+        if (client) client.release();
+      }
+    });
+  }
+);
+
+/**
+ * GET /api/companies/mine
+ *
+ * Lists companies where the authenticated user is a member.
+ */
+router.get("/mine", requireUserAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `
+      SELECT
+        c.id,
+        c.name,
+        c.slug,
+        c."registrationNumber",
+        c.email,
+        c.phone,
+        c.website,
+        c.address,
+        c.city,
+        c.state,
+        c.country,
+        c.description,
+        c.status,
+        c."rejectionReason",
+        c."submittedAt",
+        c."reviewedAt",
+        c."createdAt",
+        cm.role AS "membershipRole"
+      FROM "CompanyMember" cm
+      INNER JOIN "Company" c ON c.id = cm."companyId"
+      WHERE cm."userId" = $1
+      ORDER BY c."createdAt" DESC
+      `,
+      [req.user.id]
+    );
+
+    return res.json({
+      success: true,
+      companies: result.rows,
+    });
+  } catch (error) {
+    console.error("Load user companies failed:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load your companies.",
+    });
+  }
+});
+
+module.exports = router;

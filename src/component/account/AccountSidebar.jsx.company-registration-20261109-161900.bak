@@ -1,0 +1,179 @@
+"use client";
+
+import Link from "next/link";
+import {
+    UserRound,
+    Palette,
+    Bell,
+    ShieldCheck,
+    ChevronRight,
+    Building2,
+    LayoutDashboard,
+    Home,
+    CheckCircle2,
+    FilePenLine,
+    Archive,
+    Plus,
+    ArrowLeft,
+    LogOut,
+    LoaderCircle,
+} from "lucide-react";
+
+const accountSections = [
+    { id: "profile", label: "My profile", icon: UserRound },
+    { id: "appearance", label: "Appearance", icon: Palette },
+    { id: "notifications", label: "Notifications", icon: Bell },
+    { id: "security", label: "Security", icon: ShieldCheck },
+];
+
+const listingSections = [
+    { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "all", label: "All properties", icon: Home },
+    { id: "published", label: "Published", icon: CheckCircle2 },
+    { id: "drafts", label: "Drafts", icon: FilePenLine },
+    { id: "rejected", label: "Rejected", icon: Bell },
+    { id: "archived", label: "Archived", icon: Archive },
+];
+
+export default function AccountSidebar({
+    profileImage = "",
+    displayName = "My account",
+    role = "",
+    activeSection = "profile",
+    onSectionChange,
+    onLogout,
+    loggingOut = false,
+}) {
+    const normalizedRole = String(role).toUpperCase();
+
+const canManageListings = ["ADMIN", "AGENT", "LANDLORD"].includes(
+    String(role || "").toUpperCase()
+);
+
+    const renderMenuItem = ({ id, label, icon: Icon }) => {
+        const active = activeSection === id;
+
+        return (
+            <button
+                key={id}
+                type="button"
+                onClick={() => onSectionChange?.(id)}
+                aria-current={active ? "page" : undefined}
+                className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${
+                    active
+                        ? "bg-[#fff4cf] text-[#01163f] dark:bg-[#332b17] dark:text-[#f6d978]"
+                        : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
+                }`}
+            >
+                <Icon size={19} className="shrink-0" />
+
+                <span className="flex-1">{label}</span>
+
+                {active && <ChevronRight size={16} />}
+            </button>
+        );
+    };
+
+    return (
+        <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-[#131e30]">
+            {/* User information */}
+            <div className="border-b border-slate-100 px-3 py-4 dark:border-slate-700">
+                <div className="flex items-center gap-3">
+                    {profileImage ? (
+                        <img
+                            src={profileImage}
+                            alt="Profile"
+                            className="h-12 w-12 rounded-full object-cover"
+                        />
+                    ) : (
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#01163f] text-lg font-bold text-white">
+                            {displayName.trim().charAt(0).toUpperCase() || "?"}
+                        </div>
+                    )}
+
+                    <div className="min-w-0">
+                        <p className="truncate font-bold text-[#01163f] dark:text-white">
+                            {displayName}
+                        </p>
+
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                            TALPLACE member
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            {/* Account settings */}
+            <nav
+                className="mt-4 space-y-1"
+                aria-label="Account settings"
+            >
+                <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Personal
+                </p>
+
+                {accountSections.map(renderMenuItem)}
+            </nav>
+
+            {/* My Listings */}
+            {canManageListings && (
+                <div className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-700">
+                    <div className="mb-2 flex items-center gap-2 px-3">
+                        <Building2
+                            size={16}
+                            className="text-[#c9a227]"
+                        />
+
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            My Listings
+                        </p>
+                    </div>
+
+                    <nav
+                        className="space-y-1"
+                        aria-label="My listings"
+                    >
+                        {listingSections.map(renderMenuItem)}
+
+                        <Link
+                            href="/properties/create"
+                            className="mt-2 flex w-full items-center gap-3 rounded-xl bg-[#01163f] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#034361] dark:bg-[#c9a227] dark:text-[#01163f] dark:hover:bg-[#d9b43b]"
+                        >
+                            <Plus size={19} />
+                            Add property
+                        </Link>
+                    </nav>
+                </div>
+            )}
+
+            {/* Bottom actions */}
+            <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-700">
+                <Link
+                    href="/messages"
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                    <ArrowLeft size={18} />
+                    Back to messages
+                </Link>
+
+                <button
+                    type="button"
+                    onClick={onLogout}
+                    disabled={loggingOut}
+                    className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-950/30"
+                >
+                    {loggingOut ? (
+                        <LoaderCircle
+                            size={18}
+                            className="animate-spin"
+                        />
+                    ) : (
+                        <LogOut size={18} />
+                    )}
+
+                    {loggingOut ? "Logging out..." : "Log out"}
+                </button>
+            </div>
+        </aside>
+    );
+}

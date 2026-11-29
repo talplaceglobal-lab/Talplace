@@ -1,0 +1,18 @@
+import LiveSupportChat from "@/component/support/LiveSupportChat";
+import Footer from "../../component/layout/Footer";
+import Navbar from "../../component/layout/Navbar";
+
+
+export default function MainLayout({ children }) {
+  return (
+    <>
+      <Navbar />
+
+      <main className="pt-[68px] lg:pt-[130px]">
+        {children}
+      </main>
+      <LiveSupportChat />
+      <Footer />
+    </>
+  );
+}

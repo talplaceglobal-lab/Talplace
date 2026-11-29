@@ -1,0 +1,160 @@
+
+const express = require("express");
+const pool = require("../db/pool.cjs");
+
+const router = express.Router();
+
+function slugify(value = "") {
+  return String(value)
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function toParagraphs(value) {
+  if (Array.isArray(value)) return value;
+
+  if (typeof value !== "string" || !value.trim()) return [];
+
+  // Support JSON-encoded content when it contains an array.
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed;
+  } catch {
+    // Normal text content is handled below.
+  }
+
+  return value
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+}
+
+function serializePublicPost(row) {
+  const contentImages = Array.isArray(row.contentImages)
+    ? row.contentImages
+    : [];
+
+  const introduction = toParagraphs(row.description);
+  const paragraphs = toParagraphs(row.content);
+
+  return {
+    id: row.id,
+    _id: String(row.id),
+    slug: slugify(row.title) + "-" + row.id,
+    title: row.title,
+    author: row.author || "TALPLACE Team",
+    category: row.category,
+    date: row.createdAt
+      ? new Date(row.createdAt).toISOString().slice(0, 10)
+      : "",
+    image: row.featuredImage || contentImages[0] || "/house.png",
+    images: contentImages,
+    excerpt: introduction[0] || "",
+    introduction,
+    sections: paragraphs.length
+      ? [
+          {
+            heading: "Read the Article",
+            content: paragraphs,
+            image: "",
+          },
+        ]
+      : [],
+    content: row.content,
+    tags: row.category ? [row.category] : ["Real Estate"],
+    readTime: `${Math.max(
+      1,
+      Math.ceil(
+        paragraphs.join(" ").split(/\s+/).filter(Boolean).length / 200
+      )
+    )} Min Read`,
+    quote: "",
+  };
+}
+
+// GET /api/blog
+// Public endpoint: return published posts only.
+router.get("/", async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        "id",
+        "title",
+        "author",
+        "category",
+        "description",
+        "content",
+        "featuredImage",
+        "featuredAlt",
+        "contentImages",
+        "createdAt",
+        "updatedAt"
+      FROM "BlogPost"
+      WHERE "status" = $1
+      ORDER BY "createdAt" DESC, "id" DESC
+    `, ["Published"]);
+
+    return res.json({
+      success: true,
+      posts: result.rows.map(serializePublicPost),
+    });
+  } catch (error) {
+    console.error("Fetch public blog posts failed:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load blog posts.",
+    });
+  }
+});
+
+// GET /api/blog/:slug
+// Return one published article.
+router.get("/:slug", async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        "id",
+        "title",
+        "author",
+        "category",
+        "description",
+        "content",
+        "featuredImage",
+        "featuredAlt",
+        "contentImages",
+        "createdAt",
+        "updatedAt"
+      FROM "BlogPost"
+      WHERE "status" = $1
+      ORDER BY "createdAt" DESC, "id" DESC
+    `, ["Published"]);
+
+    const post = result.rows
+      .map(serializePublicPost)
+      .find((item) => item.slug === req.params.slug);
+
+    if (!post) {
+      return res.status(404).json({
+        success: false,
+        message: "Published blog post not found.",
+      });
+    }
+
+    return res.json({
+      success: true,
+      post,
+    });
+  } catch (error) {
+    console.error("Fetch public blog post failed:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load this blog post.",
+    });
+  }
+});
+
+module.exports = router;

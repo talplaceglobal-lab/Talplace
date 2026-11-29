@@ -1,0 +1,376 @@
+
+require("dotenv").config({
+  path: require("path").resolve(__dirname, "../.env"),
+});
+
+const express = require("express");
+const path = require("path");
+const crypto = require("crypto");
+const mime = require("mime-types");
+const { Readable } = require("stream");
+
+const pool = require("../db/pool.cjs");
+const cloudinary = require("../config/cloudinary.cjs");
+
+const app = express();
+
+const PORT = process.env.TOUR_VIEWER_PORT || 5001;
+const TOUR_PIN_SECRET = process.env.TOUR_PIN_SECRET;
+
+// =====================================================
+// SECURITY SETTINGS
+// =====================================================
+
+app.disable("x-powered-by");
+
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  next();
+});
+
+// Allow requests from the TALPLACE frontend.
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+].filter(Boolean);
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+
+  if (origin && allowedOrigins.includes(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Vary", "Origin");
+  }
+
+  if (req.method === "OPTIONS") {
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader(
+      "Access-Control-Allow-Headers",
+      "Authorization, Content-Type"
+    );
+    return res.status(204).end();
+  }
+
+  next();
+});
+
+// =====================================================
+// HASH AND COOKIE HELPERS
+// =====================================================
+
+function getTourHash(value) {
+  if (!TOUR_PIN_SECRET) {
+    throw new Error("TOUR_PIN_SECRET is not configured.");
+  }
+
+  return crypto
+    .createHmac("sha256", TOUR_PIN_SECRET)
+    .update(value)
+    .digest("hex");
+}
+
+function getTourCookie(req) {
+  const cookieHeader = req.headers.cookie || "";
+
+  const cookie = cookieHeader
+    .split(";")
+    .map((item) => item.trim())
+    .find((item) => item.startsWith("talplace_tour_session="));
+
+  if (!cookie) return null;
+
+  try {
+    return decodeURIComponent(
+      cookie.substring("talplace_tour_session=".length)
+    );
+  } catch {
+    return null;
+  }
+}
+
+function isSafeAssetPath(filePath) {
+  if (
+    !filePath ||
+    filePath.includes("\\") ||
+    filePath.includes("\0") ||
+    filePath.startsWith("/")
+  ) {
+    return false;
+  }
+
+  const segments = filePath.split("/");
+
+  return !segments.some(
+    (segment) =>
+      !segment ||
+      segment === "." ||
+      segment === ".."
+  );
+}
+
+// =====================================================
+// ACTIVE TOUR SESSION VALIDATION
+// =====================================================
+
+async function requireActiveTourSession(req, res, next) {
+  try {
+    const propertyId = req.params.propertyId;
+    const token = getTourCookie(req);
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "Tour session required.",
+      });
+    }
+
+    const tokenHash = getTourHash(token);
+
+    const result = await pool.query(
+      `
+      SELECT
+        s."id",
+        s."propertyId",
+        s."expiresAt",
+        v."tourStorageKey",
+        v."tourManifest",
+        v."tourEntryFile",
+        v."isEnabled"
+      FROM public."PropertyTourSession" s
+      INNER JOIN public."PropertyVirtualTour" v
+        ON v."propertyId" = s."propertyId"
+      WHERE s."propertyId" = $1
+        AND s."tokenHash" = $2
+        AND s."revokedAt" IS NULL
+        AND s."expiresAt" > NOW()
+        AND v."isEnabled" = TRUE
+        AND v."tourStorageKey" IS NOT NULL
+      LIMIT 1
+      `,
+      [propertyId, tokenHash]
+    );
+
+    if (!result.rows.length) {
+      return res.status(403).json({
+        success: false,
+        message: "Tour session is invalid or has expired.",
+      });
+    }
+
+    req.tourSession = result.rows[0];
+
+    next();
+  } catch (error) {
+    console.error("Tour session validation error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to validate tour session.",
+    });
+  }
+}
+
+// =====================================================
+// HEALTH CHECK
+// =====================================================
+
+app.get("/health", (req, res) => {
+  res.json({
+    success: true,
+    service: "TALPLACE Virtual Tour Viewer",
+  });
+});
+
+// =====================================================
+// EXCHANGE BEARER TOKEN FOR HTTPONLY COOKIE
+// =====================================================
+
+app.post("/session/:propertyId", async (req, res) => {
+  try {
+    const propertyId = req.params.propertyId;
+    const authorization = req.headers.authorization || "";
+
+    const token = authorization.startsWith("Bearer ")
+      ? authorization.slice(7).trim()
+      : null;
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "Tour session token is required.",
+      });
+    }
+
+    const tokenHash = getTourHash(token);
+
+    const result = await pool.query(
+      `
+      SELECT s."expiresAt"
+      FROM public."PropertyTourSession" s
+      INNER JOIN public."PropertyVirtualTour" v
+        ON v."propertyId" = s."propertyId"
+      WHERE s."propertyId" = $1
+        AND s."tokenHash" = $2
+        AND s."revokedAt" IS NULL
+        AND s."expiresAt" > NOW()
+        AND v."isEnabled" = TRUE
+        AND v."tourStorageKey" IS NOT NULL
+      LIMIT 1
+      `,
+      [propertyId, tokenHash]
+    );
+
+    if (!result.rows.length) {
+      return res.status(403).json({
+        success: false,
+        message: "Tour session is invalid or expired.",
+      });
+    }
+
+    const expiresAt = new Date(result.rows[0].expiresAt);
+    const remainingMs = expiresAt.getTime() - Date.now();
+
+    res.cookie("talplace_tour_session", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: `/tour/${encodeURIComponent(propertyId)}`,
+      maxAge: remainingMs,
+    });
+
+    return res.json({
+      success: true,
+      message: "Tour session established.",
+    });
+  } catch (error) {
+    console.error("Tour session exchange error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to establish tour session.",
+    });
+  }
+});
+
+// =====================================================
+// PROTECTED MARZIPANO FILE DELIVERY
+// =====================================================
+
+
+app.use(
+  "/tour/:propertyId",
+  (req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      return res.status(405).send("Method not allowed.");
+    }
+
+    next();
+  },
+  requireActiveTourSession,
+  async (req, res) => {
+    try {
+      const session = req.tourSession;
+
+      let assetPath;
+
+      try {
+        assetPath =
+          req.path === "/" || req.path === ""
+            ? session.tourEntryFile
+            : decodeURIComponent(req.path.slice(1));
+      } catch {
+        return res.status(400).send("Invalid tour asset path.");
+      }
+
+      if (!isSafeAssetPath(assetPath)) {
+        return res.status(400).send("Invalid tour asset path.");
+      }
+
+      const manifest =
+        typeof session.tourManifest === "string"
+          ? JSON.parse(session.tourManifest)
+          : session.tourManifest;
+
+      const asset = manifest?.[assetPath];
+
+      if (!asset || !asset.publicId || !asset.resourceType) {
+        return res.status(404).send("Tour asset not found.");
+      }
+
+      const expiresAt = Math.floor(Date.now() / 1000) + 300;
+
+      const downloadUrl = cloudinary.utils.private_download_url(
+        asset.publicId,
+        asset.format || null,
+        {
+          resource_type: asset.resourceType,
+          type: "authenticated",
+          expires_at: expiresAt,
+        }
+      );
+
+      const upstream = await fetch(downloadUrl);
+
+      if (!upstream.ok || !upstream.body) {
+        console.error(
+          "Cloudinary tour asset request failed:",
+          upstream.status,
+          assetPath
+        );
+
+        return res.status(502).send("Unable to load tour asset.");
+      }
+
+      res.setHeader(
+        "Content-Type",
+        mime.lookup(assetPath) || "application/octet-stream"
+      );
+
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("Content-Disposition", "inline");
+
+      if (req.method === "HEAD") {
+        await upstream.body.cancel();
+        return res.status(200).end();
+      }
+
+      Readable.fromWeb(upstream.body).pipe(res);
+
+    } catch (error) {
+      console.error("Protected tour asset error:", error);
+
+      if (!res.headersSent) {
+        return res.status(500).send("Unable to deliver tour asset.");
+      }
+
+      res.destroy(error);
+    }
+  }
+);
+
+
+// =====================================================
+// VIEWER HOME
+// =====================================================
+
+app.get("/", (req, res) => {
+  res.status(200).send(
+    "TALPLACE Virtual Tour Viewer is running."
+  );
+});
+
+// =====================================================
+// START SERVER
+// =====================================================
+
+app.listen(PORT, () => {
+  console.log(
+    `TALPLACE Tour Viewer running at http://localhost:${PORT}`
+  );
+});
+
+module.exports = app;

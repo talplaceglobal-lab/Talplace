@@ -1,0 +1,1370 @@
+const express = require("express");
+const multer = require("multer");
+const path = require("path");
+const fs = require("fs");
+const crypto = require("crypto");
+
+const pool = require("../db/pool.cjs");
+const requireUserAuth = require("../middleware/requireUserAuth.cjs");
+const { getWatermarkedUrl } = require("../utils/propertyWatermark.cjs");
+
+const router = express.Router();
+
+const uploadDirectory = path.join(
+  __dirname,
+  "../private-uploads/companies"
+);
+
+fs.mkdirSync(uploadDirectory, { recursive: true });
+
+const allowedDocumentTypes = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+]);
+
+const allowedLogoTypes = new Set([
+  "image/jpeg",
+  "image/png",
+]);
+
+const extensionByMime = {
+  "application/pdf": ".pdf",
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+};
+
+const storage = multer.diskStorage({
+  destination: (_req, _file, callback) => {
+    callback(null, uploadDirectory);
+  },
+
+  filename: (_req, file, callback) => {
+    const extension = extensionByMime[file.mimetype];
+
+    callback(null, `${crypto.randomUUID()}${extension}`);
+  },
+});
+
+const upload = multer({
+  storage,
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+    files: 7,
+    fields: 12,
+    fieldSize: 10 * 1024,
+  },
+  fileFilter: (_req, file, callback) => {
+    const isLogo = file.fieldname === "logo";
+
+    const allowedTypes = isLogo
+      ? allowedLogoTypes
+      : allowedDocumentTypes;
+
+    if (!allowedTypes.has(file.mimetype)) {
+      return callback(
+        new Error(
+          isLogo
+            ? "Company logos must be JPG or PNG images."
+            : "Documents must be PDF, JPG, or PNG files."
+        )
+      );
+    }
+
+    callback(null, true);
+  },
+});
+
+function clean(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function removeUploadedFiles(files) {
+  for (const file of files || []) {
+    if (file?.path) {
+      fs.unlink(file.path, () => {});
+    }
+  }
+}
+
+function getUploadedFiles(req) {
+  return Object.values(req.files || {}).flat();
+}
+
+function hasValidFileSignature(file) {
+  const descriptor = fs.openSync(file.path, "r");
+
+  try {
+    const buffer = Buffer.alloc(8);
+    const bytesRead = fs.readSync(descriptor, buffer, 0, 8, 0);
+    const header = buffer.subarray(0, bytesRead);
+
+    if (file.mimetype === "application/pdf") {
+      return header.subarray(0, 5).toString() === "%PDF-";
+    }
+
+    if (file.mimetype === "image/png") {
+      return (
+        header.length >= 8 &&
+        header.subarray(0, 8).equals(
+          Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+        )
+      );
+    }
+
+    if (file.mimetype === "image/jpeg") {
+      return (
+        header.length >= 3 &&
+        header[0] === 0xff &&
+        header[1] === 0xd8 &&
+        header[2] === 0xff
+      );
+    }
+
+    return false;
+  } finally {
+    fs.closeSync(descriptor);
+  }
+}
+
+function makeSlug(value) {
+  const slug = value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 160);
+
+  return slug || "company";
+}
+
+function privateRelativePath(file) {
+  return path
+    .relative(path.join(__dirname, ".."), file.path)
+    .split(path.sep)
+    .join("/");
+}
+
+function parseCompanyFields(body) {
+  return {
+    name: clean(body.name),
+    registrationNumber: clean(body.registrationNumber),
+    email: clean(body.email).toLowerCase(),
+    phone: clean(body.phone),
+    website: clean(body.website),
+    address: clean(body.address),
+    city: clean(body.city),
+    state: clean(body.state),
+    country: clean(body.country) || "Nigeria",
+    description: clean(body.description),
+  };
+}
+
+function validateCompanyFields(values) {
+  if (!values.name || !values.address) {
+    return "Company name and address are required.";
+  }
+
+  if (values.name.length > 150) {
+    return "Company name must not exceed 150 characters.";
+  }
+
+  if (values.registrationNumber.length > 100) {
+    return "Registration number must not exceed 100 characters.";
+  }
+
+  if (values.email.length > 254 || values.phone.length > 50) {
+    return "Email or phone number exceeds the allowed length.";
+  }
+
+  if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
+    return "Enter a valid company email address.";
+  }
+
+  if (values.website) {
+    if (values.website.length > 255) {
+      return "Website address must not exceed 255 characters.";
+    }
+
+    try {
+      const websiteUrl = new URL(values.website);
+
+      if (
+        !["http:", "https:"].includes(websiteUrl.protocol) ||
+        !websiteUrl.hostname ||
+        websiteUrl.username ||
+        websiteUrl.password
+      ) {
+        return "Enter a valid company website beginning with https:// or http://.";
+      }
+    } catch {
+      return "Enter a valid company website beginning with https:// or http://.";
+    }
+  }
+
+  if (values.address.length > 2000) {
+    return "Company address is too long.";
+  }
+
+  if (
+    values.city.length > 100 ||
+    values.state.length > 100 ||
+    values.country.length > 100
+  ) {
+    return "One or more location fields exceed the allowed length.";
+  }
+
+  if (values.description.length > 5000) {
+    return "Company description must not exceed 5,000 characters.";
+  }
+
+  return null;
+}
+
+/**
+ * POST /api/companies
+ *
+ * Creates a company and its OWNER membership.
+ * Any authenticated account may register a company.
+ *
+ * Multipart fields:
+ * - name
+ * - address
+ * - registrationNumber (optional)
+ * - email (optional)
+ * - phone (optional)
+ * - website (optional)
+ * - city (optional)
+ * - state (optional)
+ * - country (optional)
+ * - description (optional)
+ *
+ * Files:
+ * - logo (optional, one JPG/PNG)
+ * - registrationCertificate (required, one PDF/JPG/PNG)
+ * - supportingProof (optional, up to five PDF/JPG/PNG files)
+ */
+router.post(
+  "/",
+  requireUserAuth,
+  (req, res) => {
+    upload.fields([
+      { name: "logo", maxCount: 1 },
+      { name: "registrationCertificate", maxCount: 1 },
+      { name: "supportingProof", maxCount: 5 },
+    ])(req, res, async (uploadError) => {
+      if (uploadError) {
+        removeUploadedFiles(getUploadedFiles(req));
+
+        const isLimitError = uploadError instanceof multer.MulterError;
+
+        return res.status(isLimitError ? 400 : 415).json({
+          success: false,
+          message: uploadError.message || "Unable to upload company files.",
+        });
+      }
+
+      const uploadedFiles = getUploadedFiles(req);
+      let client;
+      let transactionStarted = false;
+      let committed = false;
+
+      try {
+        const values = parseCompanyFields(req.body);
+        const validationError = validateCompanyFields(values);
+
+        if (validationError) {
+          removeUploadedFiles(uploadedFiles);
+
+          return res.status(400).json({
+            success: false,
+            message: validationError,
+          });
+        }
+
+        const certificate = req.files?.registrationCertificate?.[0];
+
+        if (!certificate) {
+          removeUploadedFiles(uploadedFiles);
+
+          return res.status(400).json({
+            success: false,
+            message: "Upload your company registration certificate.",
+          });
+        }
+
+        for (const file of uploadedFiles) {
+          if (
+            file.fieldname === "logo" &&
+            file.size > 3 * 1024 * 1024
+          ) {
+            removeUploadedFiles(uploadedFiles);
+
+            return res.status(400).json({
+              success: false,
+              message: "Company logo must not exceed 3 MB.",
+            });
+          }
+
+          if (!hasValidFileSignature(file)) {
+            removeUploadedFiles(uploadedFiles);
+
+            return res.status(415).json({
+              success: false,
+              message: `The uploaded file "${file.originalname}" does not match its declared file type.`,
+            });
+          }
+        }
+
+        client = await pool.connect();
+        await client.query("BEGIN");
+        transactionStarted = true;
+
+        const baseSlug = makeSlug(values.name);
+
+        // Serialize slug allocation for companies with the same base slug.
+        await client.query(
+          "SELECT pg_advisory_xact_lock(hashtext($1))",
+          [baseSlug]
+        );
+
+        let slug = baseSlug;
+        let suffix = 1;
+
+        while (true) {
+          const existing = await client.query(
+            `SELECT 1 FROM "Company" WHERE slug = $1 LIMIT 1`,
+            [slug]
+          );
+
+          if (existing.rows.length === 0) break;
+
+          suffix += 1;
+          slug = `${baseSlug}-${suffix}`;
+        }
+
+        const logo = req.files?.logo?.[0] || null;
+
+        const companyResult = await client.query(
+          `
+          INSERT INTO "Company" (
+            "id",
+            name,
+            slug,
+            "registrationNumber",
+            email,
+            phone,
+            website,
+            address,
+            city,
+            state,
+            country,
+            description,
+            "logoPath",
+            "createdById",
+            "updatedAt"
+          )
+          VALUES (
+            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+            CURRENT_TIMESTAMP
+          )
+          RETURNING
+            id,
+            name,
+            slug,
+            status,
+            "createdAt"
+          `,
+          [
+            crypto.randomUUID(),
+            values.name,
+            slug,
+            values.registrationNumber || null,
+            values.email || null,
+            values.phone || null,
+            values.website || null,
+            values.address,
+            values.city || null,
+            values.state || null,
+            values.country,
+            values.description,
+            logo ? privateRelativePath(logo) : null,
+            req.user.id,
+          ]
+        );
+
+        const company = companyResult.rows[0];
+
+        await client.query(
+          `
+          INSERT INTO "CompanyMember" (
+            "id",
+            "companyId",
+            "userId",
+            role,
+            "updatedAt"
+          )
+          VALUES ($1, $2, $3, 'OWNER', CURRENT_TIMESTAMP)
+          `,
+          [crypto.randomUUID(), company.id, req.user.id]
+        );
+
+        for (const file of uploadedFiles) {
+          if (file.fieldname === "logo") continue;
+
+          const documentType =
+            file.fieldname === "registrationCertificate"
+              ? "REGISTRATION_CERTIFICATE"
+              : "SUPPORTING_PROOF";
+
+          await client.query(
+            `
+            INSERT INTO "CompanyDocument" (
+              "id",
+              "companyId",
+              type,
+              "filePath",
+              "originalFileName",
+              "mimeType",
+              "fileSize",
+              "uploadedById"
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            `,
+            [
+              crypto.randomUUID(),
+              company.id,
+              documentType,
+              privateRelativePath(file),
+              path.basename(file.originalname).slice(0, 255),
+              file.mimetype,
+              file.size,
+              req.user.id,
+            ]
+          );
+        }
+
+        await client.query("COMMIT");
+        committed = true;
+
+        return res.status(201).json({
+          success: true,
+          message:
+            "Your company has been submitted for administrator review.",
+          company,
+        });
+      } catch (error) {
+        if (transactionStarted && !committed && client) {
+          await client.query("ROLLBACK").catch(() => {});
+        }
+
+        console.error("Company registration failed:", error);
+
+        if (!committed) {
+          removeUploadedFiles(uploadedFiles);
+        }
+
+        if (error.code === "23505") {
+          return res.status(409).json({
+            success: false,
+            message:
+              "A company with these details may already exist. Please try again.",
+          });
+        }
+
+        return res.status(500).json({
+          success: false,
+          message: "Unable to register your company. Please try again.",
+        });
+      } finally {
+        if (client) client.release();
+      }
+    });
+  }
+);
+
+/**
+ * POST /api/companies/:companyId/property-authorizations
+ *
+ * An approved company owner who is also the agent on an active
+ * representation agreement can request company-specific permission.
+ * The property owner must approve before marketing can begin.
+ */
+router.post(
+  "/:companyId/property-authorizations",
+  requireUserAuth,
+  async (req, res) => {
+    const companyId = clean(req.params.companyId);
+    const propertyId = clean(req.body?.propertyId);
+    const agreementId = clean(req.body?.representationAgreementId);
+
+    if (!companyId || !propertyId || !agreementId) {
+      return res.status(400).json({
+        success: false,
+        message: "Company, property, and representation agreement are required.",
+      });
+    }
+
+    let client;
+    let transactionStarted = false;
+    let committed = false;
+
+    try {
+      client = await pool.connect();
+      await client.query("BEGIN");
+      transactionStarted = true;
+
+      const eligibility = await client.query(
+        `
+        SELECT
+          c.id AS "companyId",
+          c.name AS "companyName",
+          c.status AS "companyStatus",
+          p.id AS "propertyId",
+          p.title AS "propertyTitle",
+          p."ownerId",
+          cm.role AS "membershipRole",
+          ap.id AS "agentProfileId",
+          ap."verificationStatus",
+          ap."isVerified",
+          ra.id AS "agreementId",
+          ra.status AS "agreementStatus",
+          ra."termsVersion",
+          ra."ownerAcceptedVersion",
+          ra."agentAcceptedVersion",
+          ra."startsAt",
+          ra."endsAt",
+          ra."revokedAt",
+          ra."activatedAt"
+        FROM public."Company" c
+        INNER JOIN public."CompanyMember" cm
+          ON cm."companyId" = c.id
+         AND cm."userId" = $4
+        INNER JOIN public."Property" p
+          ON p.id = $2
+        INNER JOIN public."AgentProfile" ap
+          ON ap."userId" = $4
+        INNER JOIN public."RepresentationAgreement" ra
+          ON ra.id = $3
+         AND ra."propertyId" = p.id
+         AND ra."agentProfileId" = ap.id
+        WHERE c.id = $1
+        FOR UPDATE OF c, p, ra
+        `,
+        [companyId, propertyId, agreementId, req.user.id]
+      );
+
+      const eligible = eligibility.rows[0];
+
+      if (!eligible) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+
+        return res.status(403).json({
+          success: false,
+          message: "You are not eligible to request authorization for this property.",
+        });
+      }
+
+      if (
+        eligible.companyStatus !== "APPROVED" ||
+        eligible.membershipRole !== "OWNER" ||
+        eligible.verificationStatus !== "VERIFIED" ||
+        eligible.isVerified !== true ||
+        eligible.agreementStatus !== "ACTIVE" ||
+        eligible.revokedAt ||
+        !eligible.activatedAt ||
+        !eligible.startsAt ||
+        new Date(eligible.startsAt) > new Date() ||
+        !eligible.endsAt ||
+        new Date(eligible.endsAt) <= new Date() ||
+        eligible.ownerAcceptedVersion !== eligible.termsVersion ||
+        eligible.agentAcceptedVersion !== eligible.termsVersion
+      ) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+
+        return res.status(403).json({
+          success: false,
+          message: "The company, agent, or representation agreement does not meet the authorization requirements.",
+        });
+      }
+
+      if (eligible.ownerId === req.user.id) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+
+        return res.status(400).json({
+          success: false,
+          message: "A property owner cannot request agent-mediated authorization for their own property.",
+        });
+      }
+
+      const existing = await client.query(
+        `
+        SELECT id, status
+        FROM public."CompanyPropertyAuthorization"
+        WHERE "companyId" = $1
+          AND "propertyId" = $2
+          AND status IN ('PENDING_OWNER_APPROVAL', 'ACTIVE')
+        ORDER BY "createdAt" DESC
+        LIMIT 1
+        `,
+        [companyId, propertyId]
+      );
+
+      if (existing.rows.length > 0) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+
+        return res.status(409).json({
+          success: false,
+          message: "This company already has a pending or active authorization for the property.",
+          authorization: existing.rows[0],
+        });
+      }
+
+      const authorizationId = crypto.randomUUID();
+
+      const inserted = await client.query(
+        `
+        INSERT INTO public."CompanyPropertyAuthorization" (
+          id,
+          "companyId",
+          "propertyId",
+          "representationAgreementId",
+          status,
+          source,
+          "requestedByUserId",
+          "authorizedByUserId",
+          "authorizedAt",
+          "startsAt",
+          "endsAt",
+          "createdAt",
+          "updatedAt"
+        )
+        VALUES (
+          $1, $2, $3, $4,
+          'PENDING_OWNER_APPROVAL',
+          'AGENT_REPRESENTATION',
+          $5,
+          NULL,
+          NULL,
+          NULL,
+          $6,
+          NOW(),
+          NOW()
+        )
+        RETURNING *
+        `,
+        [
+          authorizationId,
+          companyId,
+          propertyId,
+          agreementId,
+          req.user.id,
+          eligible.endsAt,
+        ]
+      );
+
+      await client.query("COMMIT");
+      committed = true;
+
+      return res.status(201).json({
+        success: true,
+        message: "Company marketing authorization request submitted for property owner approval.",
+        authorization: inserted.rows[0],
+      });
+    } catch (error) {
+      if (transactionStarted && !committed && client) {
+        await client.query("ROLLBACK").catch(() => {});
+      }
+
+      console.error("Company property authorization request failed:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to submit the company property authorization request.",
+      });
+    } finally {
+      if (client) client.release();
+    }
+  }
+);
+/**
+ * PATCH /api/companies/property-authorizations/:authorizationId/decision
+ *
+ * Only the property owner may approve or reject a pending request.
+ */
+router.patch(
+  "/property-authorizations/:authorizationId/decision",
+  requireUserAuth,
+  async (req, res) => {
+    const authorizationId = clean(req.params.authorizationId);
+    const action = clean(req.body?.action).toUpperCase();
+
+    if (!authorizationId || !["APPROVE", "REJECT"].includes(action)) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid authorization ID and APPROVE or REJECT decision are required.",
+      });
+    }
+
+    let client;
+    let transactionStarted = false;
+    let committed = false;
+
+    try {
+      client = await pool.connect();
+      await client.query("BEGIN");
+      transactionStarted = true;
+
+      const result = await client.query(
+        `
+        SELECT
+          a.id,
+          a.status AS "authorizationStatus",
+          a.source,
+          p."ownerId",
+          c.status AS "companyStatus",
+          ra.status AS "agreementStatus",
+          ra."termsVersion",
+          ra."ownerAcceptedVersion",
+          ra."agentAcceptedVersion",
+          ra."startsAt",
+          ra."endsAt",
+          ra."revokedAt",
+          ra."activatedAt",
+          ap."verificationStatus",
+          ap."isVerified"
+        FROM public."CompanyPropertyAuthorization" a
+        INNER JOIN public."Property" p
+          ON p.id = a."propertyId"
+        INNER JOIN public."Company" c
+          ON c.id = a."companyId"
+        INNER JOIN public."RepresentationAgreement" ra
+          ON ra.id = a."representationAgreementId"
+        INNER JOIN public."AgentProfile" ap
+          ON ap.id = ra."agentProfileId"
+          AND ap."userId" = a."requestedByUserId"
+        INNER JOIN public."CompanyMember" cm
+          ON cm."companyId" = a."companyId"
+          AND cm."userId" = a."requestedByUserId"
+          AND cm.role = 'OWNER'
+        WHERE a.id = $1
+          AND a.source = 'AGENT_REPRESENTATION'
+        FOR UPDATE OF a, p, c, ra, ap, cm
+        `,
+        [authorizationId]
+      );
+
+      const authorization = result.rows[0];
+
+      if (!authorization) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+
+        return res.status(404).json({
+          success: false,
+          message: "Company property authorization request not found.",
+        });
+      }
+
+      if (authorization.ownerId !== req.user.id) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+
+        return res.status(403).json({
+          success: false,
+          message: "Only the property owner can decide this request.",
+        });
+      }
+
+      if (authorization.authorizationStatus !== "PENDING_OWNER_APPROVAL") {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+
+        return res.status(409).json({
+          success: false,
+          message: "This authorization request has already been decided or is no longer pending.",
+        });
+      }
+
+      if (action === "APPROVE") {
+        const agreementValid =
+          authorization.companyStatus === "APPROVED" &&
+          authorization.verificationStatus === "VERIFIED" &&
+          authorization.isVerified === true &&
+          authorization.agreementStatus === "ACTIVE" &&
+          !authorization.revokedAt &&
+          Boolean(authorization.activatedAt) &&
+          Boolean(authorization.startsAt) &&
+          new Date(authorization.startsAt) <= new Date() &&
+          Boolean(authorization.endsAt) &&
+          new Date(authorization.endsAt) > new Date() &&
+          authorization.ownerAcceptedVersion === authorization.termsVersion &&
+          authorization.agentAcceptedVersion === authorization.termsVersion;
+
+        if (!agreementValid) {
+          await client.query("ROLLBACK");
+          transactionStarted = false;
+
+          return res.status(409).json({
+            success: false,
+            message: "The company or representation agreement is no longer eligible for approval.",
+          });
+        }
+
+        const updated = await client.query(
+          `
+          UPDATE public."CompanyPropertyAuthorization"
+          SET
+            status = 'ACTIVE',
+            "authorizedByUserId" = $2,
+            "authorizedAt" = NOW(),
+            "startsAt" = NOW(),
+            "endsAt" = $3,
+            "updatedAt" = NOW()
+          WHERE id = $1
+          RETURNING *
+          `,
+          [authorizationId, req.user.id, authorization.endsAt]
+        );
+
+        await client.query("COMMIT");
+        committed = true;
+
+        return res.json({
+          success: true,
+          message: "Company marketing authorization approved.",
+          authorization: updated.rows[0],
+        });
+      }
+
+      const updated = await client.query(
+        `
+        UPDATE public."CompanyPropertyAuthorization"
+        SET
+          status = 'REJECTED',
+          "updatedAt" = NOW()
+        WHERE id = $1
+        RETURNING *
+        `,
+        [authorizationId]
+      );
+
+      await client.query("COMMIT");
+      committed = true;
+
+      return res.json({
+        success: true,
+        message: "Company marketing authorization request rejected.",
+        authorization: updated.rows[0],
+      });
+    } catch (error) {
+      if (transactionStarted && !committed && client) {
+        await client.query("ROLLBACK").catch(() => {});
+      }
+
+      console.error("Company property authorization decision failed:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to process the company property authorization decision.",
+      });
+    } finally {
+      if (client) client.release();
+    }
+  }
+);
+/**
+/**
+ * PATCH /api/companies/property-authorizations/:authorizationId/revoke
+ *
+ * Only the property owner may revoke an active company marketing authorization.
+ * The historical authorization record is preserved.
+ */
+router.patch(
+  "/property-authorizations/:authorizationId/revoke",
+  requireUserAuth,
+  async (req, res) => {
+    const authorizationId = clean(req.params.authorizationId);
+    const revocationReason = clean(req.body?.reason).slice(0, 1000);
+
+    if (!authorizationId) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid authorization ID is required.",
+      });
+    }
+
+    let client;
+    let transactionStarted = false;
+    let committed = false;
+
+    try {
+      client = await pool.connect();
+      await client.query("BEGIN");
+      transactionStarted = true;
+
+      const result = await client.query(
+        `
+        SELECT
+          a.id,
+          a.status AS "authorizationStatus",
+          p."ownerId"
+        FROM public."CompanyPropertyAuthorization" a
+        INNER JOIN public."Property" p
+          ON p.id = a."propertyId"
+        WHERE a.id = $1
+        FOR UPDATE OF a, p
+        `,
+        [authorizationId]
+      );
+
+      const authorization = result.rows[0];
+
+      if (!authorization) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+
+        return res.status(404).json({
+          success: false,
+          message: "Company property authorization not found.",
+        });
+      }
+
+      if (authorization.ownerId !== req.user.id) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+
+        return res.status(403).json({
+          success: false,
+          message: "Only the property owner can revoke this authorization.",
+        });
+      }
+
+      if (authorization.authorizationStatus !== "ACTIVE") {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+
+        return res.status(409).json({
+          success: false,
+          message: "Only an active authorization can be revoked.",
+        });
+      }
+
+      const updated = await client.query(
+        `
+        UPDATE public."CompanyPropertyAuthorization"
+        SET
+          status = 'REVOKED',
+          "revokedAt" = NOW(),
+          "revocationReason" = NULLIF($2, ''),
+          "updatedAt" = NOW()
+        WHERE id = $1
+        RETURNING *
+        `,
+        [authorizationId, revocationReason]
+      );
+
+      await client.query("COMMIT");
+      committed = true;
+
+      return res.json({
+        success: true,
+        message: "Company marketing authorization revoked successfully.",
+        authorization: updated.rows[0],
+      });
+    } catch (error) {
+      if (transactionStarted && !committed && client) {
+        await client.query("ROLLBACK").catch(() => {});
+      }
+
+      console.error("Company property authorization revocation failed:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to revoke the company property authorization.",
+      });
+    } finally {
+      if (client) client.release();
+    }
+  }
+);
+
+/**
+ * GET /api/companies/mine
+ *
+ * Lists companies where the authenticated user is a member.
+ */
+/**
+ * GET /api/companies/public/:slug
+ *
+ * Public company profile and currently authorized property listings.
+ * Only active, approved company marketing authorizations are displayed.
+ */
+/**
+ * GET /api/companies/public
+ *
+ * Public directory of approved companies.
+ */
+router.get("/public", async (req, res) => {
+  try {
+    const search = clean(req.query.search);
+    const searchTerm = search ? `%${search}%` : "";
+
+    const pageNumber = Math.max(
+      1,
+      Number.parseInt(req.query.page, 10) || 1
+    );
+
+    const pageSize = Math.min(
+      50,
+      Math.max(1, Number.parseInt(req.query.limit, 10) || 12)
+    );
+
+    const offset = (pageNumber - 1) * pageSize;
+
+    const countResult = await pool.query(
+      `
+      SELECT COUNT(*)::int AS total
+      FROM public."Company" c
+      WHERE c.status = 'APPROVED'
+        AND (
+          $1 = ''
+          OR c.name ILIKE $2
+          OR COALESCE(c.city, '') ILIKE $2
+          OR COALESCE(c.state, '') ILIKE $2
+        )
+      `,
+      [search, searchTerm]
+    );
+
+    const companyResult = await pool.query(
+      `
+      SELECT
+        c.id,
+        c.name,
+        c.slug,
+        c.description,
+        c.website,
+        c.city,
+        c.state,
+        c.country
+      FROM public."Company" c
+      WHERE c.status = 'APPROVED'
+        AND (
+          $1 = ''
+          OR c.name ILIKE $2
+          OR COALESCE(c.city, '') ILIKE $2
+          OR COALESCE(c.state, '') ILIKE $2
+        )
+      ORDER BY c.name ASC
+      LIMIT $3
+      OFFSET $4
+      `,
+      [search, searchTerm, pageSize, offset]
+    );
+
+    const total = countResult.rows[0]?.total || 0;
+
+    return res.status(200).json({
+      success: true,
+      companies: companyResult.rows,
+      pagination: {
+        page: pageNumber,
+        limit: pageSize,
+        total,
+        totalPages: Math.ceil(total / pageSize),
+        hasNextPage: offset + companyResult.rows.length < total,
+      },
+    });
+  } catch (error) {
+    console.error("Load public company directory failed:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load companies.",
+    });
+  }
+});
+router.get("/public/:slug", async (req, res) => {
+  try {
+    const slug = clean(req.params.slug);
+
+    if (!slug) {
+      return res.status(400).json({
+        success: false,
+        message: "A company slug is required.",
+      });
+    }
+
+    const companyResult = await pool.query(
+      `
+      SELECT
+        c.id,
+        c.name,
+        c.slug,
+        c."registrationNumber",
+        c.email,
+        c.phone,
+        c.website,
+        c.address,
+        c.city,
+        c.state,
+        c.country,
+        c.description
+      FROM public."Company" c
+      WHERE c.slug = $1
+        AND c.status = 'APPROVED'
+      LIMIT 1
+      `,
+      [slug]
+    );
+
+    if (companyResult.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Company not found.",
+      });
+    }
+
+    const company = companyResult.rows[0];
+
+    const authorizationConditions = `
+      c.id = $1
+      AND c.status = 'APPROVED'
+      AND a.status = 'ACTIVE'
+      AND a."authorizedAt" IS NOT NULL
+      AND a."startsAt" IS NOT NULL
+      AND a."startsAt" <= NOW()
+      AND a."endsAt" IS NOT NULL
+      AND a."endsAt" > NOW()
+      AND a."revokedAt" IS NULL
+      AND a."removedAt" IS NULL
+      AND p."status" = 'PUBLISHED'::"PropertyStatus"
+      AND p."availabilityStatus" = 'AVAILABLE'::"PropertyAvailabilityStatus"
+      AND (
+        (
+          a.source = 'DIRECT_OWNER'
+          AND a."representationAgreementId" IS NULL
+          AND a."authorizedByUserId" = p."ownerId"
+        )
+        OR
+        (
+          a.source = 'AGENT_REPRESENTATION'
+          AND EXISTS (
+            SELECT 1
+            FROM public."RepresentationAgreement" ra
+            INNER JOIN public."AgentProfile" ap
+              ON ap.id = ra."agentProfileId"
+            INNER JOIN public."CompanyMember" cm
+              ON cm."companyId" = a."companyId"
+             AND cm."userId" = a."requestedByUserId"
+             AND cm.role = 'OWNER'
+            WHERE ra.id = a."representationAgreementId"
+              AND ra."propertyId" = p.id
+              AND ra."agentProfileId" = ap.id
+              AND ap.id = p."agentProfileId"
+              AND ap."userId" = a."requestedByUserId"
+              AND ap."isVerified" = TRUE
+              AND ap."verificationStatus" = 'VERIFIED'
+              AND ra.status = 'ACTIVE'
+              AND ra."revokedAt" IS NULL
+              AND ra."activatedAt" IS NOT NULL
+              AND ra."startsAt" IS NOT NULL
+              AND ra."startsAt" <= NOW()
+              AND ra."endsAt" IS NOT NULL
+              AND ra."endsAt" > NOW()
+              AND ra."ownerAcceptedVersion" = ra."termsVersion"
+              AND ra."agentAcceptedVersion" = ra."termsVersion"
+          )
+        )
+      )
+    `;
+
+    const countResult = await pool.query(
+      `
+      SELECT COUNT(DISTINCT p.id)::int AS total
+      FROM public."CompanyPropertyAuthorization" a
+      INNER JOIN public."Company" c
+        ON c.id = a."companyId"
+      INNER JOIN public."Property" p
+        ON p.id = a."propertyId"
+      WHERE ${authorizationConditions}
+      `,
+      [company.id]
+    );
+
+    const pageNumber = Math.max(
+      1,
+      Number.parseInt(req.query.page, 10) || 1
+    );
+
+    const pageSize = Math.min(
+      50,
+      Math.max(1, Number.parseInt(req.query.limit, 10) || 12)
+    );
+
+    const offset = (pageNumber - 1) * pageSize;
+
+    const propertyResult = await pool.query(
+      `
+      SELECT *
+      FROM (
+        SELECT DISTINCT ON (p.id)
+          p.id,
+          p.title,
+          p.slug,
+          p.description,
+          p."type" AS "propertyType",
+          p."listingType",
+          p.price,
+          p.currency,
+          p."pricePeriod",
+          p."priceNegotiable",
+          p."isQuickSale",
+          p.address,
+          p.city,
+          p.state,
+          p.country,
+          p.bedrooms,
+          p.bathrooms,
+          p.toilets,
+          p."parkingSpaces",
+          p.area AS size,
+          p."areaUnit",
+          p.furnished,
+          p."yearBuilt",
+          p.amenities,
+          p.featured,
+          p.verified,
+          p."verifiedAt",
+          p."isNewHome",
+          p."createdAt",
+          p."publishedAt",
+          a.source AS "authorizationSource",
+          a."authorizedAt",
+          a."endsAt" AS "authorizationEndsAt",
+
+          COALESCE(
+            (
+              SELECT json_agg(
+                json_build_object(
+                  'id', pi.id,
+                  'url', pi.url,
+                  'publicId', pi."publicId",
+                  'altText', pi."altText",
+                  'position', pi.position
+                )
+                ORDER BY pi.position ASC
+              )
+              FROM public."PropertyImage" pi
+              WHERE pi."propertyId" = p.id
+            ),
+            '[]'::json
+          ) AS images
+
+        FROM public."CompanyPropertyAuthorization" a
+        INNER JOIN public."Company" c
+          ON c.id = a."companyId"
+        INNER JOIN public."Property" p
+          ON p.id = a."propertyId"
+        WHERE ${authorizationConditions}
+        ORDER BY
+          p.id,
+          a."authorizedAt" DESC,
+          a."createdAt" DESC
+      ) authorized_properties
+      ORDER BY
+        "publishedAt" DESC NULLS LAST,
+        "createdAt" DESC
+      LIMIT $2
+      OFFSET $3
+      `,
+      [company.id, pageSize, offset]
+    );
+
+    const properties = propertyResult.rows.map((property) => ({
+      ...property,
+      images: (property.images || []).map((image) => ({
+        id: image.id,
+        altText: image.altText,
+        position: image.position,
+        url: image.publicId
+          ? getWatermarkedUrl(image.publicId, "image")
+          : image.url,
+      })),
+    }));
+
+    const total = countResult.rows[0]?.total || 0;
+
+    return res.status(200).json({
+      success: true,
+      company,
+      properties,
+      pagination: {
+        page: pageNumber,
+        limit: pageSize,
+        total,
+        totalPages: Math.ceil(total / pageSize),
+        hasNextPage: offset + properties.length < total,
+      },
+    });
+  } catch (error) {
+    console.error("Load public company profile failed:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load this company profile.",
+    });
+  }
+});
+router.get("/mine", requireUserAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `
+      SELECT
+        c.id,
+        c.name,
+        c.slug,
+        c."registrationNumber",
+        c.email,
+        c.phone,
+        c.website,
+        c.address,
+        c.city,
+        c.state,
+        c.country,
+        c.description,
+        c.status,
+        c."rejectionReason",
+        c."submittedAt",
+        c."reviewedAt",
+        c."createdAt",
+        cm.role AS "membershipRole"
+      FROM "CompanyMember" cm
+      INNER JOIN "Company" c ON c.id = cm."companyId"
+      WHERE cm."userId" = $1
+      ORDER BY c."createdAt" DESC
+      `,
+      [req.user.id]
+    );
+
+    return res.json({
+      success: true,
+      companies: result.rows,
+    });
+  } catch (error) {
+    console.error("Load user companies failed:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load your companies.",
+    });
+  }
+});
+
+module.exports = router;

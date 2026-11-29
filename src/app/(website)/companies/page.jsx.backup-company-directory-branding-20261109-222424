@@ -1,0 +1,320 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  Building2,
+  MapPin,
+  Search,
+  ArrowRight,
+  Globe,
+  RefreshCw,
+} from "lucide-react";
+
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
+
+export default function CompaniesPage() {
+  const [companies, setCompanies] = useState([]);
+  const [search, setSearch] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [pagination, setPagination] = useState({
+    page: 1,
+    total: 0,
+    totalPages: 0,
+    hasNextPage: false,
+  });
+
+  const loadCompanies = useCallback(async (page = 1, term = "") => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: "12",
+      });
+
+      if (term.trim()) {
+        params.set("search", term.trim());
+      }
+
+      const response = await fetch(
+        `${API_URL}/api/companies/public?${params.toString()}`,
+        {
+          method: "GET",
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to load companies.");
+      }
+
+      setCompanies(
+        Array.isArray(data.companies) ? data.companies : []
+      );
+
+      setPagination(data.pagination || {
+        page,
+        total: 0,
+        totalPages: 0,
+        hasNextPage: false,
+      });
+    } catch (err) {
+      console.error("Load public companies failed:", err);
+      setError(err.message || "Something went wrong. Please try again.");
+      setCompanies([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      loadCompanies(1, "");
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [loadCompanies]);
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+    setSubmittedSearch(search.trim());
+    loadCompanies(1, search.trim());
+  };
+
+  const handlePageChange = (page) => {
+    loadCompanies(page, submittedSearch);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 pb-16 dark:bg-[#071525]">
+      <section className="bg-[#034361] px-4 py-14 text-white sm:py-20">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium">
+            <Building2 size={17} />
+            TALPLACE Company Directory
+          </div>
+
+          <h1 className="max-w-3xl text-3xl font-bold leading-tight sm:text-4xl lg:text-5xl">
+            Discover approved real estate companies
+          </h1>
+
+          <p className="mt-4 max-w-2xl text-sm leading-7 text-white/80 sm:text-base">
+            Explore companies registered on TALPLACE and discover
+            the businesses behind property marketing and services.
+          </p>
+
+          <form
+            onSubmit={handleSearch}
+            className="mt-8 flex max-w-2xl flex-col gap-3 rounded-2xl bg-white p-2 shadow-xl sm:flex-row"
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-3 px-3">
+              <Search className="shrink-0 text-gray-400" size={21} />
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search company name, city or state..."
+                className="h-12 w-full min-w-0 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-400"
+                aria-label="Search companies"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#C9A227] px-7 text-sm font-bold text-white transition hover:bg-[#ad891c] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Search size={17} />
+              Search
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pt-10 sm:pt-14">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wider text-[#A88416]">
+              Company directory
+            </p>
+            <h2 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
+              Approved companies
+            </h2>
+            {!loading && (
+              <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                {pagination.total} {pagination.total === 1 ? "company" : "companies"} found
+              </p>
+            )}
+          </div>
+
+          {submittedSearch && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setSubmittedSearch("");
+                loadCompanies(1, "");
+              }}
+              className="text-sm font-semibold text-[#034361] hover:underline dark:text-[#E5C65B]"
+            >
+              Clear search
+            </button>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div
+                key={index}
+                className="animate-pulse rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/10 dark:bg-[#102033]"
+              >
+                <div className="h-12 w-12 rounded-xl bg-gray-200 dark:bg-white/10" />
+                <div className="mt-5 h-5 w-3/4 rounded bg-gray-200 dark:bg-white/10" />
+                <div className="mt-3 h-4 w-1/2 rounded bg-gray-200 dark:bg-white/10" />
+                <div className="mt-6 h-4 w-full rounded bg-gray-200 dark:bg-white/10" />
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center dark:border-red-500/20 dark:bg-red-500/10">
+            <p className="font-semibold text-red-700 dark:text-red-300">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={() => loadCompanies(1, submittedSearch)}
+              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#034361] px-5 py-3 text-sm font-semibold text-white"
+            >
+              <RefreshCw size={16} />
+              Try again
+            </button>
+          </div>
+        ) : companies.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-16 text-center dark:border-white/15 dark:bg-[#102033]">
+            <Building2 className="mx-auto text-gray-400" size={42} />
+            <h3 className="mt-4 text-lg font-bold text-gray-900 dark:text-white">
+              No companies found
+            </h3>
+            <p className="mx-auto mt-2 max-w-md text-sm text-gray-500 dark:text-gray-400">
+              {submittedSearch
+                ? "Try another company name or location."
+                : "There are no approved companies to display yet."}
+            </p>
+            {submittedSearch && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setSubmittedSearch("");
+                  loadCompanies(1, "");
+                }}
+                className="mt-5 font-semibold text-[#034361] hover:underline dark:text-[#E5C65B]"
+              >
+                View all companies
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {companies.map((company) => {
+                const location = [
+                  company.city,
+                  company.state,
+                  company.country,
+                ].filter(Boolean).join(", ");
+
+                return (
+                  <article
+                    key={company.id}
+                    className="group flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg dark:border-white/10 dark:bg-[#102033] sm:p-6"
+                  >
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#034361]/10 text-[#034361] dark:bg-white/10 dark:text-[#E5C65B]">
+                      <Building2 size={25} />
+                    </div>
+
+                    <h3 className="mt-5 break-words text-lg font-bold text-gray-900 dark:text-white">
+                      {company.name}
+                    </h3>
+
+                    {location && (
+                      <p className="mt-2 flex items-start gap-2 text-sm text-gray-500 dark:text-gray-400">
+                        <MapPin size={16} className="mt-0.5 shrink-0" />
+                        <span>{location}</span>
+                      </p>
+                    )}
+
+                    {company.description && (
+                      <p className="mt-4 line-clamp-3 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                        {company.description}
+                      </p>
+                    )}
+
+                    {company.website && (
+                      <a
+                        href={company.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-4 inline-flex items-center gap-2 break-all text-sm text-[#034361] hover:underline dark:text-[#E5C65B]"
+                      >
+                        <Globe size={15} className="shrink-0" />
+                        Company website
+                      </a>
+                    )}
+
+                    <div className="mt-auto pt-6">
+                      <Link
+                        href={`/companies/${encodeURIComponent(company.slug)}`}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#034361] px-4 py-3 text-sm font-bold text-[#034361] transition hover:bg-[#034361] hover:text-white dark:border-[#E5C65B] dark:text-[#E5C65B] dark:hover:bg-[#E5C65B] dark:hover:text-[#071525]"
+                      >
+                        View company profile
+                        <ArrowRight size={17} />
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {pagination.totalPages > 1 && (
+              <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  disabled={pagination.page <= 1}
+                  onClick={() => handlePageChange(pagination.page - 1)}
+                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:text-white"
+                >
+                  Previous
+                </button>
+
+                <span className="text-sm text-gray-500 dark:text-gray-400">
+                  Page {pagination.page} of {pagination.totalPages}
+                </span>
+
+                <button
+                  type="button"
+                  disabled={!pagination.hasNextPage}
+                  onClick={() => handlePageChange(pagination.page + 1)}
+                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:text-white"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

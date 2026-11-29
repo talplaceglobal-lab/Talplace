@@ -1,0 +1,174 @@
+﻿const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.NODE_ENV !== "production"
+    ? "http://localhost:3000"
+    : "");
+
+const API_URL = (
+  process.env.API_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
+
+export const revalidate = 3600;
+
+function getBaseUrl() {
+  if (!SITE_URL) return null;
+
+  try {
+    const url = new URL(SITE_URL);
+
+    if (!["http:", "https:"].includes(url.protocol)) {
+      return null;
+    }
+
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+function toValidDate(value) {
+  if (!value) return undefined;
+
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+async function fetchJson(path) {
+  const response = await fetch(`${API_URL}${path}`, {
+    headers: { Accept: "application/json" },
+    next: { revalidate: 3600 },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Sitemap API request failed: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+async function getPublicProperties(baseUrl) {
+  const entries = [];
+  const maxPages = 1000;
+
+  try {
+    const firstPage = await fetchJson("/api/properties?page=1&limit=50");
+
+    if (!firstPage.success || !Array.isArray(firstPage.properties)) {
+      throw new Error("Invalid public property API response.");
+    }
+
+    const totalPages = Math.min(
+      Math.max(1, Number(firstPage.pagination?.totalPages) || 1),
+      maxPages
+    );
+
+    const addProperties = (properties) => {
+      for (const property of properties) {
+        const identifier = property.slug || property.id;
+
+        if (!identifier) continue;
+
+        entries.push({
+          url: `${baseUrl}/properties/${encodeURIComponent(identifier)}`,
+          lastModified: toValidDate(
+            property.updatedAt ||
+            property.publishedAt ||
+            property.createdAt
+          ),
+          changeFrequency: "weekly",
+          priority: 0.8,
+        });
+      }
+    };
+
+    addProperties(firstPage.properties);
+
+    for (let page = 2; page <= totalPages; page += 1) {
+      const data = await fetchJson(
+        `/api/properties?page=${page}&limit=50`
+      );
+
+      if (!data.success || !Array.isArray(data.properties)) break;
+
+      addProperties(data.properties);
+    }
+  } catch (error) {
+    console.error("Unable to add properties to sitemap:", error);
+  }
+
+  return entries;
+}
+
+async function getPublicBlogPosts(baseUrl) {
+  try {
+    const data = await fetchJson("/api/blog");
+
+    if (!data.success || !Array.isArray(data.posts)) {
+      throw new Error("Invalid public blog API response.");
+    }
+
+    return data.posts
+      .filter((post) => post.slug)
+      .map((post) => ({
+        url: `${baseUrl}/blog/${encodeURIComponent(post.slug)}`,
+        lastModified: toValidDate(post.updatedAt || post.date),
+        changeFrequency: "monthly",
+        priority: 0.7,
+      }));
+  } catch (error) {
+    console.error("Unable to add blog posts to sitemap:", error);
+    return [];
+  }
+}
+
+export default async function sitemap() {
+  const baseUrl = getBaseUrl();
+
+  // Never publish localhost or placeholder URLs in production.
+  if (!baseUrl) return [];
+
+  const staticRoutes = [
+    { path: "", priority: 1.0, changeFrequency: "weekly" },
+    { path: "/about", priority: 0.6, changeFrequency: "monthly" },
+    { path: "/contact", priority: 0.6, changeFrequency: "monthly" },
+    { path: "/careers", priority: 0.5, changeFrequency: "monthly" },
+    { path: "/press", priority: 0.5, changeFrequency: "monthly" },
+    { path: "/properties", priority: 0.9, changeFrequency: "daily" },
+    {
+      path: "/featured-properties",
+      priority: 0.8,
+      changeFrequency: "daily",
+    },
+    {
+      path: "/verified-properties",
+      priority: 0.8,
+      changeFrequency: "daily",
+    },
+    { path: "/blog", priority: 0.8, changeFrequency: "daily" },
+    { path: "/companies", priority: 0.7, changeFrequency: "weekly" },
+    { path: "/find-agent", priority: 0.6, changeFrequency: "weekly" },
+    { path: "/become-agent", priority: 0.5, changeFrequency: "monthly" },
+    { path: "/help-center", priority: 0.5, changeFrequency: "weekly" },
+    { path: "/privacy", priority: 0.3, changeFrequency: "yearly" },
+    { path: "/terms", priority: 0.3, changeFrequency: "yearly" },
+  ].map((route) => ({
+    url: `${baseUrl}${route.path}`,
+    changeFrequency: route.changeFrequency,
+    priority: route.priority,
+  }));
+
+  const [properties, blogPosts] = await Promise.all([
+    getPublicProperties(baseUrl),
+    getPublicBlogPosts(baseUrl),
+  ]);
+
+  const entries = [...staticRoutes, ...properties, ...blogPosts];
+
+  // Avoid duplicate URLs if an API unexpectedly returns duplicates.
+  return Array.from(
+    new Map(entries.map((entry) => [entry.url, entry])).values()
+  );
+}

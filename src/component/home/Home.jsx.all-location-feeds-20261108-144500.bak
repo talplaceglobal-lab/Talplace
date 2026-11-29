@@ -1,0 +1,1578 @@
+
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+    MapPin,
+    Heart,
+    BedDouble,
+    Bath,
+    ShieldCheck,
+    ArrowRight,
+    ChevronDown,
+    Search,
+    Home,
+    House,
+    Wallet,
+    Users,
+    CalendarDays,
+    MessageSquare,
+    SlidersHorizontal,
+    ChevronLeft,
+    ChevronRight,
+    Building2,
+} from "lucide-react";
+
+import { parsePropertySearch } from "@/lib/propertySearch.mjs";
+
+const GOLD = "#C9A227";
+const NAVY = "#01163F";
+
+const heroImages = [
+    "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1800&q=85",
+    "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1800&q=85",
+    "https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1800&q=85",
+];
+
+const propertyImages = [
+    "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
+    "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=900&q=80",
+    "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=900&q=80",
+    "https://images.unsplash.com/photo-1600607687644-c7171b42498f?auto=format&fit=crop&w=900&q=80",
+];
+
+const initialFilters = {
+    location: "",
+    propertyType: "",
+    minPrice: "",
+    maxPrice: "",
+    bedrooms: "",
+};
+
+const searchFields = [
+    {
+        key: "propertyType",
+        label: "Property Type",
+        placeholder: "Any property",
+        options: [
+            "Apartment",
+            "House",
+            "Duplex",
+            "Penthouse",
+            "Commercial",
+            "Land",
+        ],
+    },
+    {
+        key: "bedrooms",
+        label: "Bedrooms",
+        placeholder: "Any",
+        options: [
+            "1 Bedroom",
+            "2 Bedrooms",
+            "3 Bedrooms",
+            "4 Bedrooms",
+            "5+ Bedrooms",
+        ],
+    },
+];
+
+
+
+const propertyCategoryDetails = {
+    APARTMENT: {
+        title: "Apartments",
+        description: "Explore available apartments",
+        image:
+            "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=800&q=80",
+    },
+    HOUSE: {
+        title: "Houses",
+        description: "Find your ideal home",
+        image:
+            "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80",
+    },
+    DUPLEX: {
+        title: "Duplexes",
+        description: "Discover spacious duplexes",
+        image:
+            "https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=800&q=80",
+    },
+    LAND: {
+        title: "Land & Plots",
+        description: "Find land for your plans",
+        image:
+            "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80",
+    },
+    COMMERCIAL: {
+        title: "Commercial Properties",
+        description: "Spaces for your business",
+        image:
+            "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=800&q=80",
+    },
+    OFFICE: {
+        title: "Office Spaces",
+        description: "Find your next workspace",
+        image:
+            "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=800&q=80",
+    },
+    OTHER: {
+        title: "Other Properties",
+        description: "Explore more property options",
+        image:
+            "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=800&q=80",
+    },
+};
+
+
+
+const getPropertyLocation = (property) => {
+    return [property.city, property.state]
+        .filter(Boolean)
+        .join(", ") || property.address || "Location not provided";
+};
+
+const groupPropertiesIntoCategories = (properties) => {
+    const grouped = properties.reduce((groups, property) => {
+        const type = property.propertyType;
+
+        if (!propertyCategoryDetails[type]) return groups;
+
+        if (!groups[type]) {
+            groups[type] = [];
+        }
+
+        groups[type].push(property);
+
+        return groups;
+    }, {});
+
+    return Object.entries(grouped).map(([type, items]) => {
+        const details = propertyCategoryDetails[type];
+
+        return {
+            type,
+            title: details.title,
+            description: details.description,
+            count: items.length,
+            image:
+                items[0]?.images?.[0]?.url ||
+                details.image,
+            location: getPropertyLocation(items[0]),
+            state: items[0]?.state || "",
+            city: items[0]?.city || "",
+            href: type.toLowerCase(),
+        };
+    });
+};
+
+
+function normalizeHomepageRepost(repost) {
+    const media = Array.isArray(repost.media) ? repost.media : [];
+
+    const images = media
+        .filter((item) => String(item?.mediaType || "").toUpperCase() !== "VIDEO")
+        .filter((item) => item?.url)
+        .map((item) => ({
+            url: item.url,
+            altText: item.altText || repost.title || "Property image",
+        }));
+
+    const propertyType = String(repost.type || "OTHER")
+        .toUpperCase()
+        .replace(/-/g, "_");
+
+    return {
+        ...repost,
+        sourceType: "AGENT_REPOST",
+        type: propertyType,
+        propertyType,
+        images,
+        media,
+        price: Number(repost.price || 0),
+        bedrooms: Number(repost.bedrooms || 0),
+        bathrooms: Number(repost.bathrooms || 0),
+    };
+}
+
+function matchesHomepageSearch(property, params) {
+    const propertyType = params.get("propertyType");
+    const listingType = params.get("listingType");
+    const location = params.get("location");
+
+    const actualType = String(property.propertyType || property.type || "")
+        .toUpperCase()
+        .replace(/-/g, "_");
+
+    if (propertyType && actualType !== propertyType) return false;
+
+    if (listingType) {
+        const actualListingType = String(property.listingType || "")
+            .toLowerCase()
+            .replace(/_/g, "-");
+
+        const expectedListingType = listingType
+            .toLowerCase()
+            .replace(/_/g, "-");
+
+        if (actualListingType !== expectedListingType) return false;
+    }
+
+    if (location) {
+        const searchableText = [
+            property.title,
+            property.description,
+            property.address,
+            property.city,
+            property.state,
+            property.country,
+        ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+
+        if (!searchableText.includes(location.toLowerCase())) return false;
+    }
+
+    const price = Number(property.price || 0);
+
+    if (params.has("minPrice") && price < Number(params.get("minPrice"))) {
+        return false;
+    }
+
+    if (params.has("maxPrice") && price > Number(params.get("maxPrice"))) {
+        return false;
+    }
+
+    if (
+        params.has("bedrooms") &&
+        Number(property.bedrooms || 0) < Number(params.get("bedrooms"))
+    ) {
+        return false;
+    }
+
+    return true;
+}
+
+function PropertySearch({ onSearch, onSearchStart, loading = false }) {
+    const router = useRouter();
+    const [listingType, setListingType] = useState("Rent");
+    const [filters, setFilters] = useState(initialFilters);
+    const [activeDropdown, setActiveDropdown] = useState(null);
+    const [isExpanded, setIsExpanded] = useState(false);
+
+    const updateFilter = (key, value) => {
+        setFilters((previous) => ({
+            ...previous,
+            [key]: value,
+        }));
+
+        setActiveDropdown(null);
+    };
+
+    const handleSearch = (event) => {
+        event.preventDefault();
+        onSearchStart?.();
+
+        const params = new URLSearchParams();
+        const parsedSearch = parsePropertySearch(filters.location);
+
+        params.set(
+            "listingType",
+            parsedSearch.listingType
+                ? parsedSearch.listingType.toLowerCase()
+                : listingType.toLowerCase()
+        );
+
+        Object.entries(filters).forEach(([key, value]) => {
+            if (!value) return;
+
+            if (key === "minPrice" || key === "maxPrice") {
+                const amount = value.replace(/[^\d.]/g, "");
+                if (amount) params.set(key, amount);
+            } else if (key === "bedrooms") {
+                const bedrooms = parseInt(value, 10);
+                if (!Number.isNaN(bedrooms)) {
+                    params.set(key, String(bedrooms));
+                }
+            } else if (key === "propertyType") {
+                params.set(key, value.toUpperCase().replace(/[\s-]+/g, "_"));
+            } else if (key === "location") {
+                params.set(key, value.trim());
+            } else {
+                params.set(key, value.trim());
+            }
+        });
+
+        if (parsedSearch.location) {
+            params.set("location", parsedSearch.location);
+        } else {
+            params.delete("location");
+        }
+
+        if (parsedSearch.propertyType && !filters.propertyType) {
+            params.set("propertyType", parsedSearch.propertyType);
+        }
+
+        if (parsedSearch.bedrooms && !filters.bedrooms) {
+            params.set("bedrooms", String(parsedSearch.bedrooms));
+        }
+
+        if (parsedSearch.minPrice !== null && !filters.minPrice) {
+            params.set("minPrice", String(parsedSearch.minPrice));
+        }
+
+        if (parsedSearch.maxPrice !== null && !filters.maxPrice) {
+            params.set("maxPrice", String(parsedSearch.maxPrice));
+        }
+
+        onSearch?.(params);
+    };
+    return (
+        <form
+            onSubmit={handleSearch}
+            className="relative z-20 -mt-9 w-full rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:-mt-10 sm:p-5 lg:-mt-16 lg:p-6"
+        >
+            {/* Always-visible heading and controls */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-gray-400">
+                        Find your place
+                    </p>
+
+                    <h3 className="mt-1 text-lg font-extrabold text-[#01163F] sm:text-xl">
+                        Search Properties
+                    </h3>
+                </div>
+
+                <div className="flex rounded-xl bg-gray-100 p-1">
+                    {["Rent", "Buy"].map((type) => (
+                        <button
+                            key={type}
+                            type="button"
+                            onClick={() => setListingType(type)}
+                            className={`rounded-lg px-5 py-2 text-sm font-bold transition ${listingType === type
+                                ? "bg-[#01163F] text-white shadow-sm"
+                                : "text-gray-500 hover:text-[#01163F]"
+                                }`}
+                        >
+                            {type}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {/* Mobile expand/collapse button */}
+            <button
+                type="button"
+                onClick={() => {
+                    setIsExpanded((previous) => !previous);
+                    setActiveDropdown(null);
+                }}
+                aria-expanded={isExpanded}
+                className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#C9A227]/50 bg-amber-50 px-4 text-sm font-bold text-[#01163F] transition hover:bg-amber-100 lg:hidden"
+            >
+                <SlidersHorizontal size={17} />
+                {isExpanded ? "Hide Filters" : "Show Filters"}
+                <ChevronDown
+                    size={17}
+                    className={`transition-transform ${isExpanded ? "rotate-180" : ""
+                        }`}
+                />
+            </button>
+
+            {/* Search fields and actions */}
+            <div
+                className={`${isExpanded ? "mt-5 block" : "hidden"
+                    } lg:mt-5 lg:block`}
+            >
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    {/* Location */}
+                    <div className="relative min-w-0">
+                        <label className="mb-2 block text-xs font-bold text-gray-500">
+                            Location
+                        </label>
+
+                        <div className="relative">
+                            <MapPin
+                                size={16}
+                                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#C9A227]"
+                            />
+
+                            <input
+                                type="text"
+                                value={filters.location}
+                                onChange={(event) =>
+                                    setFilters((previous) => ({
+                                        ...previous,
+                                        location: event.target.value,
+                                    }))
+                                }
+                                placeholder="Enter location"
+                                className="h-12 w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 text-sm text-[#01163F] outline-none transition placeholder:text-gray-400 focus:border-[#C9A227] focus:ring-2 focus:ring-[#C9A227]/20"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Minimum and Maximum Price */}
+                    <div className="relative min-w-0">
+                        <label className="mb-2 block text-xs font-bold text-gray-500">
+                            Minimum Price
+                        </label>
+
+                        <div className="flex h-12 items-center rounded-xl border border-gray-200 bg-white px-3 transition focus-within:border-[#C9A227]">
+                            <span className="mr-2 text-sm text-gray-500">â‚¦</span>
+                            <input
+                                type="number"
+                                min="0"
+                                placeholder="Minimum amount"
+                                value={filters.minPrice}
+                                onChange={(e) =>
+                                    setFilters((prev) => ({
+                                        ...prev,
+                                        minPrice: e.target.value,
+                                    }))
+                                }
+                                className="w-full min-w-0 bg-transparent text-sm text-[#01163F] outline-none placeholder:text-gray-400"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="relative min-w-0">
+                        <label className="mb-2 block text-xs font-bold text-gray-500">
+                            Maximum Price
+                        </label>
+
+                        <div className="flex h-12 items-center rounded-xl border border-gray-200 bg-white px-3 transition focus-within:border-[#C9A227]">
+                            <span className="mr-2 text-sm text-gray-500">â‚¦</span>
+                            <input
+                                type="number"
+                                min="0"
+                                placeholder="Maximum amount"
+                                value={filters.maxPrice}
+                                onChange={(e) =>
+                                    setFilters((prev) => ({
+                                        ...prev,
+                                        maxPrice: e.target.value,
+                                    }))
+                                }
+                                className="w-full min-w-0 bg-transparent text-sm text-[#01163F] outline-none placeholder:text-gray-400"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Other filters */}
+                    {searchFields.map((field) => (
+                        <div
+                            className="relative min-w-0"
+                            key={field.key}
+                        >
+                            <label className="mb-2 block text-xs font-bold text-gray-500">
+                                {field.label}
+                            </label>
+
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setActiveDropdown(
+                                        activeDropdown === field.key ? null : field.key
+                                    )
+                                }
+                                className="flex h-12 w-full items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3 text-left text-sm transition hover:border-[#C9A227] focus:border-[#C9A227]"
+                            >
+                                <span
+                                    className={`truncate ${filters[field.key]
+                                        ? "font-semibold text-[#01163F]"
+                                        : "text-gray-400"
+                                        }`}
+                                >
+                                    {filters[field.key] || field.placeholder}
+                                </span>
+
+                                <ChevronDown
+                                    size={16}
+                                    className={`shrink-0 text-gray-400 transition ${activeDropdown === field.key ? "rotate-180" : ""
+                                        }`}
+                                />
+                            </button>
+
+                            {activeDropdown === field.key && (
+                                <div className="absolute left-0 top-[calc(100%+8px)] z-50 max-h-56 w-full min-w-[170px] overflow-y-auto rounded-xl border border-gray-100 bg-white p-1.5 shadow-xl">
+                                    <button
+                                        type="button"
+                                        onClick={() => updateFilter(field.key, "")}
+                                        className="w-full rounded-lg px-3 py-2.5 text-left text-sm text-gray-500 hover:bg-gray-50"
+                                    >
+                                        {field.placeholder}
+                                    </button>
+
+                                    {field.options.map((option) => (
+                                        <button
+                                            key={option}
+                                            type="button"
+                                            onClick={() => updateFilter(field.key, option)}
+                                            className={`w-full rounded-lg px-3 py-2.5 text-left text-sm transition hover:bg-amber-50 ${filters[field.key] === option
+                                                ? "bg-amber-50 font-bold text-[#01163F]"
+                                                : "text-gray-600"
+                                                }`}
+                                        >
+                                            {option}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    ))}
+                </div>
+
+                {/* Actions */}
+                <div className="mt-4 flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setFilters(initialFilters);
+                            setActiveDropdown(null);
+                        }}
+                        className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-gray-500 transition hover:text-[#01163F]"
+                    >
+                        <SlidersHorizontal size={15} />
+                        Clear filters
+                    </button>
+
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#C9A227] px-7 text-sm font-extrabold text-[#01163F] transition hover:bg-[#B58F1E] disabled:cursor-not-allowed disabled:opacity-60 sm:min-w-[190px]"
+                    >
+                        <Search size={17} />
+                        {loading ? "Searching..." : "Search Properties"}
+                        {!loading && <ArrowRight size={16} />}
+                    </button>
+                </div>
+            </div>
+        </form>
+    );
+}
+
+
+function PropertyCard({ property }) {
+    const imageValue = property?.image || property?.images?.[0];
+    const image = typeof imageValue === "string"
+        ? imageValue
+        : imageValue?.url || "";
+
+    const title = property?.title || property?.name || "Property listing";
+
+    const location = [
+        property?.city,
+        property?.state,
+    ].filter(Boolean).join(", ") || property?.address || "Location not provided";
+
+    const rawPrice = property?.price ?? property?.amount;
+    const currency = property?.currency || "NGN";
+
+    let price = "Price on request";
+
+    if (rawPrice !== null && rawPrice !== undefined && rawPrice !== "") {
+        const numericPrice = Number(rawPrice);
+
+        if (Number.isFinite(numericPrice)) {
+            try {
+                price = new Intl.NumberFormat("en-NG", {
+                    style: "currency",
+                    currency,
+                    maximumFractionDigits: 0,
+                }).format(numericPrice);
+            } catch {
+                price = `${currency} ${numericPrice.toLocaleString("en-NG")}`;
+            }
+        } else {
+            price = String(rawPrice);
+        }
+    }
+
+    const isRepost = property?.sourceType === "AGENT_REPOST";
+    const href = isRepost
+        ? `/agent-reposts/${property.id}`
+        : `/properties/${property?.slug || property?.id}`;
+
+    const bedrooms = property?.bedrooms;
+    const bathrooms = property?.bathrooms;
+
+    return (
+        <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+            <Link
+                href={href}
+                className="relative block shrink-0 overflow-hidden"
+            >
+                {image ? (
+                    <img
+                        src={image}
+                        alt={title}
+                        className="h-52 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-56"
+                    />
+                ) : (
+                    <div className="flex h-52 items-center justify-center bg-gray-100 text-sm text-gray-400 sm:h-56">
+                        No property image
+                    </div>
+                )}
+
+                <span className="absolute left-3 top-3 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-bold text-[#01163F]">
+                    {property?.listingType || "Property"}
+                </span>
+
+                <span className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-[#01163F]">
+                    <Heart size={17} />
+                </span>
+            </Link>
+
+            <div className="flex flex-1 flex-col p-4">
+                <p className="mb-2 flex items-center gap-1.5 text-xs text-gray-500">
+                    <MapPin size={14} className="shrink-0 text-[#C9A227]" />
+                    <span className="truncate">{location}</span>
+                </p>
+
+                <h3 className="min-h-6 truncate text-base font-extrabold text-[#01163F]">
+                    {title}
+                </h3>
+
+                <p className="mt-2 text-lg font-extrabold text-[#01163F]">
+                    {price}
+                </p>
+
+                <div className="mt-auto flex items-center gap-4 border-t border-gray-100 pt-3 mt-4 text-sm text-gray-500">
+                    <span className="flex items-center gap-1.5">
+                        <BedDouble size={16} className="text-[#C9A227]" />
+                        {bedrooms ?? "—"} beds
+                    </span>
+
+                    <span className="flex items-center gap-1.5">
+                        <Bath size={16} className="text-[#C9A227]" />
+                        {bathrooms ?? "—"} baths
+                    </span>
+                </div>
+            </div>
+        </article>
+    );
+}
+
+
+
+function PropertyCategories({
+    categories,
+    loading,
+    location,
+    error,
+    hasSearched,
+}) {
+    const [currentIndex, setCurrentIndex] = useState(0);
+
+
+    useEffect(() => {
+        let cancelled = false;
+
+        Promise.resolve().then(() => {
+            if (!cancelled) {
+                setCurrentIndex(0);
+            }
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [categories]);
+
+    const visibleCount = 4;
+    const maxIndex = Math.max(0, categories.length - visibleCount);
+
+    const next = () => {
+        setCurrentIndex((previous) =>
+            Math.min(previous + 1, maxIndex)
+        );
+    };
+
+    const previous = () => {
+        setCurrentIndex((previous) =>
+            Math.max(previous - 1, 0)
+        );
+    };
+
+    return (
+        <section className="mx-auto mt-10 w-full max-w-[1600px] px-4 sm:mt-14 sm:px-6 lg:px-10">
+
+            <div className="mb-6 flex items-end justify-between gap-4">
+                <div>
+                    <div className="mb-2 flex items-center gap-2">
+                        <span className="h-px w-7 bg-[#B58F1E]" />
+
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#B58F1E] sm:text-xs">
+                            Explore by category
+                        </p>
+                    </div>
+
+                    <h2 className="text-xl font-bold tracking-tight text-[#01163F] sm:text-2xl lg:text-3xl">
+                        {hasSearched
+                            ? `Properties ${location ? `in ${location}` : "Available"}`
+                            : "Explore Property Categories"}
+                    </h2>
+
+                    <p className="mt-2 text-xs text-gray-500 sm:text-sm">
+                        {hasSearched
+                            ? "Choose a property category to explore matching listings."
+                            : "Discover different property types available on TalPlace."}
+                    </p>
+                </div>
+
+                <div className="flex shrink-0 gap-2">
+                    <button
+                        type="button"
+                        onClick={previous}
+                        disabled={currentIndex === 0}
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-[#01163F] transition hover:border-[#C9A227] disabled:cursor-not-allowed disabled:opacity-30"
+                        aria-label="Previous categories"
+                    >
+                        <ChevronLeft size={18} />
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={next}
+                        disabled={currentIndex >= maxIndex}
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-[#01163F] transition hover:border-[#C9A227] disabled:cursor-not-allowed disabled:opacity-30"
+                        aria-label="Next categories"
+                    >
+                        <ChevronRight size={18} />
+                    </button>
+                </div>
+            </div>
+
+            {loading ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                    {[1, 2, 3, 4].map((item) => (
+                        <div
+                            key={item}
+                            className="h-64 animate-pulse rounded-2xl bg-gray-100"
+                        />
+                    ))}
+                </div>
+            ) : error ? (
+                <div className="rounded-xl border border-red-100 bg-red-50 p-5 text-sm text-red-600">
+                    {error}
+                </div>
+            ) : hasSearched && categories.length === 0 ? (
+                <div className="rounded-2xl border border-gray-200 bg-gray-50 px-5 py-12 text-center">
+                    <h3 className="font-bold text-[#01163F]">
+                        No matching categories found
+                    </h3>
+
+                    <p className="mt-2 text-sm text-gray-500">
+                        Try another location or adjust your filters.
+                    </p>
+                </div>
+            ) : (
+                <div className="overflow-hidden">
+                    <div
+                        className="flex gap-4 transition-transform duration-500 ease-in-out"
+                        style={{
+                            transform: `translateX(-${currentIndex * 25}%)`,
+                        }}
+                    >
+                        {categories.map((category) => (
+                            <Link
+                                key={category.type}
+                                href={`/properties?${new URLSearchParams({
+                                    type: String(category.type || "").toLowerCase(),
+                                    ...(category.state ? { state: category.state } : {}),
+                                    ...(category.city ? { city: category.city } : {}),
+                                }).toString()}`}
+                                className="group w-[calc(50%-8px)] shrink-0 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl sm:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]"
+                            >
+                                <div className="relative h-40 overflow-hidden sm:h-48">
+                                    <img
+                                        src={category.image}
+                                        alt={category.title}
+                                        className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                                    />
+
+                                    <div className="absolute inset-0 bg-gradient-to-t from-[#01163F]/80 via-transparent to-transparent" />
+
+                                    <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-[#01163F]">
+                                        {category.count} {category.count === 1 ? "property" : "properties"}
+                                    </span>
+                                </div>
+
+                                <div className="p-4">
+                                    <h3 className="font-extrabold text-[#01163F] transition group-hover:text-[#B58F1E]">
+                                        {category.title}
+                                    </h3>
+
+                                    <p className="mt-1 flex items-center gap-1.5 text-xs text-gray-500">
+                                        <MapPin size={13} className="shrink-0 text-[#C9A227]" />
+                                        <span className="truncate">
+                                            {category.location}
+                                        </span>
+                                    </p>
+
+                                    <p className="mt-3 flex items-center gap-1 text-xs font-bold text-[#B58F1E]">
+                                        Explore category
+                                        <ArrowRight size={14} />
+                                    </p>
+                                </div>
+                            </Link>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </section>
+    );
+}
+
+
+
+export default function HomeHero() {
+    const [heroIndex, setHeroIndex] = useState(0);
+    const [agentIndex, setAgentIndex] = useState(0);
+
+    const [categoryProperties, setCategoryProperties] = useState([]);
+    const [categoryLocation, setCategoryLocation] = useState("");
+    const [categoryLoading, setCategoryLoading] = useState(false);
+    const [categoryError, setCategoryError] = useState("");
+    const [hasSearched, setHasSearched] = useState(false);
+    const [selectedLocation, setSelectedLocation] = useState(null);
+    const [locationReady, setLocationReady] = useState(false);
+    const [featuredProperties, setFeaturedProperties] = useState([]);
+    const [verifiedPropertyFeed, setVerifiedPropertyFeed] = useState([]);
+    const [topAgents, setTopAgents] = useState([]);
+
+
+    const handlePropertySearch = useCallback(async (params) => {
+        const API_URL = (
+            process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+        ).replace(/\/+$/, "");
+
+        const requestParams = new URLSearchParams(params);
+        const explicitLocation = Boolean(
+            requestParams.get("location")?.trim()
+        );
+
+        if (!explicitLocation) {
+            const state = String(selectedLocation?.state || "").trim();
+            const city = String(selectedLocation?.city || "").trim();
+
+            if (state) requestParams.set("state", state);
+            else requestParams.delete("state");
+
+            if (city) requestParams.set("city", city);
+            else requestParams.delete("city");
+        }
+
+        setHasSearched(true);
+        setCategoryLoading(true);
+        setCategoryError("");
+
+        try {
+            const response = await fetch(
+                `${API_URL}/api/properties?${requestParams.toString()}`,
+                { cache: "no-store" }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message ||
+                    result.error ||
+                    `Property search failed (${response.status})`
+                );
+            }
+
+            const ordinaryProperties = (
+                Array.isArray(result)
+                    ? result
+                    : result.properties || result.data || []
+            ).map((property) => ({
+                ...property,
+                sourceType: property.sourceType || "PROPERTY",
+            }));
+
+            let approvedReposts = [];
+            const repostParams = new URLSearchParams(requestParams);
+            repostParams.set("limit", "50");
+            repostParams.set("page", "1");
+
+            try {
+                const repostResponse = await fetch(
+                    `${API_URL}/api/agent-reposts/public?${repostParams.toString()}`,
+                    {
+                        headers: { Accept: "application/json" },
+                        cache: "no-store",
+                    }
+                );
+
+                if (repostResponse.ok) {
+                    const repostData = await repostResponse.json();
+
+                    const repostItems = Array.isArray(repostData)
+                        ? repostData
+                        : repostData.reposts || repostData.data || [];
+
+                    if (Array.isArray(repostItems)) {
+                        approvedReposts = repostItems
+                            .map(normalizeHomepageRepost)
+                            .filter((property) =>
+                                matchesHomepageSearch(property, requestParams)
+                            );
+                    }
+                } else {
+                    console.warn(
+                        "Approved agent reposts could not be loaded:",
+                        repostResponse.status
+                    );
+                }
+            } catch (repostError) {
+                console.warn(
+                    "Approved agent reposts could not be loaded:",
+                    repostError
+                );
+            }
+
+            setCategoryProperties([
+                ...ordinaryProperties,
+                ...approvedReposts,
+            ]);
+
+            const effectiveLocation = requestParams.get("location") ||
+                [
+                    requestParams.get("city"),
+                    requestParams.get("state"),
+                ].filter(Boolean).join(", ");
+
+            setCategoryLocation(effectiveLocation || "All locations");
+        } catch (error) {
+            console.error("Category search error:", error);
+            setCategoryError(error.message);
+            setCategoryProperties([]);
+        } finally {
+            setCategoryLoading(false);
+        }
+    }, [selectedLocation]);
+
+
+    useEffect(() => {
+        const readStoredLocation = () => {
+            try {
+                const stored = localStorage.getItem("talplace-selected-location");
+                setSelectedLocation(stored ? JSON.parse(stored) : {});
+            } catch {
+                setSelectedLocation({});
+            }
+
+            setLocationReady(true);
+        };
+
+        const handleLocationChange = () => {
+            readStoredLocation();
+        };
+
+        readStoredLocation();
+
+        window.addEventListener(
+            "talplace:location-change",
+            handleLocationChange
+        );
+
+        return () => {
+            window.removeEventListener(
+                "talplace:location-change",
+                handleLocationChange
+            );
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!locationReady) return;
+
+        Promise.resolve().then(() => {
+            handlePropertySearch(new URLSearchParams());
+        });
+    }, [locationReady, selectedLocation, handlePropertySearch]);
+
+    useEffect(() => {
+        const API_URL = (
+            process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+        ).replace(/\/+$/, "");
+
+        const controller = new AbortController();
+
+        async function loadHomepagePropertyFeeds() {
+            const locationParams = new URLSearchParams({
+                limit: "50",
+                offset: "0",
+            });
+
+            const state = String(selectedLocation?.state || "").trim();
+            const city = String(selectedLocation?.city || "").trim();
+
+            if (state) locationParams.set("state", state);
+            if (city) locationParams.set("city", city);
+
+            const loadFeed = async (filter) => {
+                // Featured listings follow the selected location.
+                // Verified listings are shown across all locations.
+                const params = filter === "featured"
+                    ? new URLSearchParams(locationParams)
+                    : new URLSearchParams({
+                        limit: "50",
+                        offset: "0",
+                    });
+
+                params.set(filter, "true");
+
+                const response = await fetch(
+                    `${API_URL}/api/properties?${params.toString()}`,
+                    {
+                        signal: controller.signal,
+                        headers: { Accept: "application/json" },
+                        cache: "no-store",
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(`Property feed failed (${response.status})`);
+                }
+
+                const data = await response.json();
+
+                return Array.isArray(data)
+                    ? data
+                    : data.properties || data.data || [];
+            };
+
+            const [featuredResult, verifiedResult] = await Promise.allSettled([
+                loadFeed("featured"),
+                loadFeed("verified"),
+            ]);
+
+            if (controller.signal.aborted) return;
+
+            setFeaturedProperties(
+                featuredResult.status === "fulfilled"
+                    ? featuredResult.value.slice(0, 4)
+                    : []
+            );
+
+            setVerifiedPropertyFeed(
+                verifiedResult.status === "fulfilled"
+                    ? verifiedResult.value.slice(0, 4)
+                    : []
+            );
+
+            if (featuredResult.status === "rejected") {
+                console.warn(
+                    "Featured properties could not be loaded:",
+                    featuredResult.reason
+                );
+            }
+
+            if (verifiedResult.status === "rejected") {
+                console.warn(
+                    "Verified properties could not be loaded:",
+                    verifiedResult.reason
+                );
+            }
+        }
+
+        loadHomepagePropertyFeeds();
+
+        return () => controller.abort();
+    }, [selectedLocation]);
+
+    useEffect(() => {
+        const API_URL = (
+            process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+        ).replace(/\/+$/, "");
+
+        const controller = new AbortController();
+
+        async function loadAgents() {
+            try {
+                const response = await fetch(
+                    `${API_URL}/api/agents?page=1&limit=6`,
+                    {
+                        signal: controller.signal,
+                        headers: { Accept: "application/json" },
+                        cache: "no-store",
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(`Agents request failed (${response.status})`);
+                }
+
+                const data = await response.json();
+
+                if (!controller.signal.aborted) {
+                    setTopAgents(
+                        Array.isArray(data)
+                            ? data
+                            : Array.isArray(data.agents)
+                                ? data.agents
+                                : []
+                    );
+                }
+            } catch (error) {
+                if (error.name !== "AbortError") {
+                    console.warn("Homepage agents could not be loaded:", error);
+                    setTopAgents([]);
+                }
+            }
+        }
+
+        loadAgents();
+
+        return () => controller.abort();
+    }, []);
+    const dynamicCategories = useMemo(
+        () => groupPropertiesIntoCategories(categoryProperties),
+        [categoryProperties]
+    );
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setHeroIndex((previous) => (previous + 1) % heroImages.length);
+        }, 5000);
+
+        return () => clearInterval(interval);
+    }, []);
+
+        useEffect(() => {
+        if (topAgents.length < 2) {
+            return undefined;
+        }
+
+        const interval = setInterval(() => {
+            setAgentIndex((previous) => (previous + 1) % topAgents.length);
+        }, 4500);
+
+        return () => clearInterval(interval);
+    }, [topAgents.length]);
+
+
+    return (
+        <main className="min-h-screen overflow-x-clip bg-white pb-16">
+            <div className="mx-auto ">
+                {/* HERO AND SIDEBAR */}
+                <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_290px] xl:grid-cols-[minmax(0,1fr)_310px] xl:gap-8">
+                    {/* MAIN COLUMN */}
+                    <div className="min-w-0">
+                        {/* HERO */}
+                        <section className="relative min-w-0">
+                            <div className="relative isolate min-h-[420px] overflow-hidden sm:min-h-[460px] lg:min-h-[450px]">
+                                {heroImages.map((image, index) => (
+                                    <div
+                                        key={image}
+                                        className={`absolute inset-0 transition-opacity duration-700 ${heroIndex === index ? "opacity-100" : "opacity-0"
+                                            }`}
+                                    >
+                                        <img
+                                            src={image}
+                                            alt="Featured property"
+                                            className="h-full w-full object-cover"
+                                        />
+                                    </div>
+                                ))}
+
+                                <div className="absolute inset-0 bg-gradient-to-r from-[#01163F]/90 via-[#01163F]/60 to-[#01163F]/10" />
+
+                                <div className="relative z-10 flex min-h-[420px] flex-col justify-center px-5 py-10 sm:min-h-[460px] sm:px-10 lg:min-h-[450px] lg:px-12 lg:pb-24">
+                                    <span className="mb-5 w-fit rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs -mb-52 font-bold uppercase tracking-wider text-white">
+                                        Your next chapter starts here
+                                    </span>
+
+                                    <h1 className="max-w-2xl text-3xl font-black leading-tight text-white sm:text-4xl md:text-5xl xl:text-6xl">
+                                        Find a Place
+                                        <br />
+                                        <span className="text-[#E5C45B]">Youâ€™ll Love</span>
+                                        <br />
+                                        to Call Home.
+                                    </h1>
+
+                                    <p className="mt-4 max-w-lg text-sm leading-7 text-white/85 sm:text-base">
+                                        Discover exceptional homes, apartments, and investment
+                                        properties in the locations that matter most to you.
+                                    </p>
+
+                                    <div className="mt-6 flex flex-wrap gap-3">
+                                        <Link
+                                            href="/properties"
+                                            className="inline-flex items-center gap-2 rounded-xl bg-[#C9A227] px-5 py-3 text-sm font-bold text-[#01163F] transition hover:bg-[#E5C45B]"
+                                        >
+                                            Explore Properties
+                                            <ArrowRight size={16} />
+                                        </Link>
+
+                                        <Link
+                                            href="/agents"
+                                            className="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20"
+                                        >
+                                            Meet Our Agents
+                                        </Link>
+                                    </div>
+                                </div>
+
+                                <div className="absolute bottom-5 right-5 z-10 flex gap-2">
+                                    {heroImages.map((_, index) => (
+                                        <button
+                                            key={index}
+                                            type="button"
+                                            aria-label={`Show slide ${index + 1}`}
+                                            onClick={() => setHeroIndex(index)}
+                                            className={`h-2 rounded-full transition-all ${heroIndex === index
+                                                ? "w-8 bg-[#C9A227]"
+                                                : "w-2 bg-white/70"
+                                                }`}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Search overlaps hero on desktop, flows on mobile */}
+                            <div className="relative z-20 mt-4 sm:mx-3 lg:-mt-16 lg:mx-6">
+                                <PropertySearch
+                                    onSearch={handlePropertySearch}
+                                    onSearchStart={() => setHasSearched(true)}
+                                    loading={categoryLoading}
+                                />
+                            </div>
+                        </section>
+
+                        {/* CATEGORIES */}
+
+
+                        {/* EXPLORE PROPERTIES */}
+                        <section className="mx-auto mt-10 w-full max-w-[1600px] px-4 sm:mt-14 sm:px-6 lg:px-10">
+
+
+
+                            <PropertyCategories
+                                categories={dynamicCategories}
+                                loading={categoryLoading}
+                                location={categoryLocation}
+                                error={categoryError}
+                                hasSearched={hasSearched}
+                            />
+                        </section>
+
+
+                    </div>
+
+                    {/* RIGHT SIDEBAR */}
+                    <aside className="grid grid-cols-1 items-start pt-8 gap-5 sm:grid-cols-2 lg:grid-cols-1">
+                        {/* FEATURED HOME */}
+                        <section className="min-w-0 hidden lg:block overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+                            <div className="flex items-center justify-between gap-3 p-4">
+                                <div>
+                                    <p className="text-xs font-bold uppercase tracking-wider text-[#B58F1E]">
+                                        Handpicked for you
+                                    </p>
+                                    <h2 className="mt-1 text-lg font-extrabold text-[#01163F]">
+                                        Featured Home
+                                    </h2>
+                                </div>
+
+                                <span className="shrink-0 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-[#B58F1E]">
+                                    Top pick
+                                </span>
+                            </div>
+                            {featuredProperties.length > 0 ? (
+                                <>
+                                    <Link
+                                        href={
+                                            featuredProperties[0].sourceType === "AGENT_REPOST"
+                                                ? `/agent-reposts/${featuredProperties[0].id}`
+                                                : `/properties/${featuredProperties[0].slug || featuredProperties[0].id}`
+                                        }
+                                        className="group block overflow-hidden"
+                                    >
+                                        {(() => {
+                                            const imageValue =
+                                                featuredProperties[0].image ||
+                                                featuredProperties[0].images?.[0];
+                                            const image =
+                                                typeof imageValue === "string"
+                                                    ? imageValue
+                                                    : imageValue?.url || "";
+
+                                            return image ? (
+                                                <img
+                                                    src={image}
+                                                    alt={
+                                                        featuredProperties[0].title ||
+                                                        featuredProperties[0].name ||
+                                                        "Featured property"
+                                                    }
+                                                    className="h-48 w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+                                                />
+                                            ) : (
+                                                <div className="flex h-48 items-center justify-center bg-gray-100 text-sm text-gray-400">
+                                                    No property image
+                                                </div>
+                                            );
+                                        })()}
+                                    </Link>
+
+                                    <div className="p-4">
+                                        <h3 className="truncate font-extrabold text-[#01163F]">
+                                            {featuredProperties[0].title ||
+                                                featuredProperties[0].name ||
+                                                "Property listing"}
+                                        </h3>
+
+                                        <p className="mt-2 flex items-center gap-1.5 text-xs text-gray-500">
+                                            <MapPin size={14} className="shrink-0 text-[#C9A227]" />
+                                            <span className="truncate">
+                                                {[
+                                                    featuredProperties[0].city,
+                                                    featuredProperties[0].state,
+                                                ].filter(Boolean).join(", ") ||
+                                                    featuredProperties[0].address ||
+                                                    "Location not provided"}
+                                            </span>
+                                        </p>
+
+                                        <Link
+                                            href={
+                                                featuredProperties[0].sourceType === "AGENT_REPOST"
+                                                    ? `/agent-reposts/${featuredProperties[0].id}`
+                                                    : `/properties/${featuredProperties[0].slug || featuredProperties[0].id}`
+                                            }
+                                            className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3 text-sm font-bold text-[#01163F]"
+                                        >
+                                            View property
+                                            <ArrowRight size={17} className="text-[#C9A227]" />
+                                        </Link>
+                                    </div>
+                                </>
+                            ) : (
+                                <div className="p-6 text-center text-sm text-gray-500">
+                                    No featured homes are available in this location yet.
+                                </div>
+                            )}
+                        </section>
+                        {/* TOP AGENTS */}
+                        <section className="min-w-0 rounded-2xl border hidden lg:block border-gray-100 bg-white p-4 shadow-sm sm:p-5">
+                            <div className="mb-5 flex items-center justify-between gap-3">
+                                <div>
+                                    <p className="text-xs font-bold uppercase tracking-wider text-[#B58F1E]">
+                                        Trusted professionals
+                                    </p>
+                                    <h2 className="mt-1 text-lg font-extrabold text-[#01163F]">
+                                        Top Agents
+                                    </h2>
+                                </div>
+
+                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#B58F1E]">
+                                    <Users size={20} />
+                                </span>
+                            </div>
+
+                            <div className="space-y-3">
+                                {topAgents.length > 0 ? (
+                                    topAgents.map((agent, index) => {
+                                        const agentName =
+                                            agent.name || agent.fullName || "Property Agent";
+                                        const agentInitials = agentName
+                                            .split(/\s+/)
+                                            .filter(Boolean)
+                                            .slice(0, 2)
+                                            .map((part) => part[0])
+                                            .join("")
+                                            .toUpperCase();
+
+                                        return (
+                                            <Link
+                                                key={agent.id || agent.userId || `${agentName}-${index}`}
+                                                href={agent.id ? `/agent/${agent.id}` : "/agents"}
+                                                className={`flex min-w-0 items-center gap-3 rounded-xl p-2 transition hover:bg-gray-50 ${
+                                                    agentIndex === index ? "bg-amber-50/60" : ""
+                                                }`}
+                                            >
+                                                {agent.avatar ? (
+                                                    <img
+                                                        src={agent.avatar}
+                                                        alt={agentName}
+                                                        className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                                                    />
+                                                ) : (
+                                                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-sm font-bold text-[#B58F1E]">
+                                                        {agentInitials}
+                                                    </span>
+                                                )}
+
+                                                <div className="min-w-0 flex-1">
+                                                    <h3 className="truncate text-sm font-bold text-[#01163F]">
+                                                        {agentName}
+                                                    </h3>
+                                                    <p className="mt-1 truncate text-xs text-gray-500">
+                                                        {agent.agencyName || agent.description || "Property Agent"}
+                                                    </p>
+                                                </div>
+
+                                                <ArrowRight
+                                                    size={16}
+                                                    className="shrink-0 text-[#C9A227]"
+                                                />
+                                            </Link>
+                                        );
+                                    })
+                                ) : (
+                                    <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-500">
+                                        No agents are available at the moment.
+                                    </p>
+                                )}
+                            </div>
+
+                            <Link
+                                href="/agents"
+                                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 py-3 text-sm font-bold text-[#01163F] transition hover:border-[#C9A227] hover:bg-amber-50"
+                            >
+                                View all agents
+                                <ArrowRight size={15} />
+                            </Link>
+                        </section>
+
+                        {/* CONTACT CARD */}
+                        <section className="hidden lg:block rounded-2xl bg-[#01163F] py-11  px-5 text-white sm:col-span-2 lg:col-span-1">
+                            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-[#E5C45B]">
+                                <Building2 size={22} />
+                            </span>
+
+                            <h2 className="mt-4 text-lg font-extrabold">
+                                Looking for a Service Apartment?
+                            </h2>
+
+                            <p className="mt-2 text-sm leading-6 text-white/70">
+                                Enjoy comfort, convenience, and flexible stays in our carefully
+                                selected serviced apartments.
+                            </p>
+
+                            <Link
+                                href="/new-listings?propertyType=APARTMENT&listingType=&location=Explore+across+Nigeria"
+                                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#C9A227] px-4 py-3 text-sm font-extrabold text-[#01163F] transition hover:bg-[#E5C45B]"
+                            >
+                                Explore Apartments
+                                <ArrowRight size={16} />
+                            </Link>
+                        </section>
+                    </aside>
+                </div>
+
+                {/* FULL-WIDTH FEATURED PROPERTIES */}
+                <section className="mt-12 max-w-[1600px] px-4 pt-5 sm:px-6 lg:px-8 lg:pt-8 border-t border-gray-200 pt-9 sm:mt-16 sm:pt-12">
+                    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                        <div >
+                            <div className="mb-2 flex items-center gap-2">
+                                <span className="h-px w-7 bg-[#B58F1E]" />
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#B58F1E] sm:text-xs">
+                                    Find your next investment
+                                </p>
+                            </div>
+
+                            <h2 className="text-xl font-bold tracking-tight text-[#01163F] sm:text-2xl lg:text-3xl">
+                                Featured Properties
+                            </h2>
+
+                            <p className="mt-2 max-w-md text-xs leading-relaxed text-gray-500 sm:text-sm">
+                                Explore selected homes and properties chosen for their
+                                location, quality, and value.
+                            </p>
+                        </div>
+
+                        <Link
+                            href="/properties"
+                            className="group mb-1 inline-flex shrink-0 items-center gap-2 border-b border-[#B58F1E] pb-1.5 text-xs font-semibold text-[#01163F] transition-colors hover:text-[#B58F1E] sm:text-sm"
+                        >
+                            View all properties
+                            <ArrowRight size={16} />
+                        </Link>
+                    </div>
+
+
+
+
+                    <div className="grid grid-cols-2 items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                        {featuredProperties.length > 0 ? (
+                            featuredProperties.map((property, index) => (
+                                <PropertyCard
+                                    key={
+                                        property.id ||
+                                        property._id ||
+                                        property.slug ||
+                                        `featured-property-${index}`
+                                    }
+                                    property={property}
+                                />
+                            ))
+                        ) : (
+                            <p className="col-span-full rounded-xl bg-gray-50 p-8 text-center text-sm text-gray-500">
+                                No featured properties are available in this location yet.
+                            </p>
+                        )}
+                    </div>
+                </section>
+                {/* FULL-WIDTH VERIFIED PROPERTIES */}
+                <section className="mt-12 max-w-[1600px] px-4 pt-8 sm:px-6 lg:px-8 border-t border-gray-200 sm:mt-16">
+                    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                        <div>
+                            <div className="mb-2 flex items-center gap-2">
+                                <span className="h-px w-7 bg-[#B58F1E]" />
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#B58F1E] sm:text-xs">
+                                    Confidence in every listing
+                                </p>
+                            </div>
+                            <h2 className="text-xl font-bold tracking-tight text-[#01163F] sm:text-2xl lg:text-3xl">
+                                Verified Properties
+                            </h2>
+                            <p className="mt-2 max-w-md text-xs leading-relaxed text-gray-500 sm:text-sm">
+                                Browse properties with verified listing details.
+                            </p>
+                        </div>
+                        <Link
+                            href="/properties?verified=true"
+                            className="group mb-1 inline-flex shrink-0 items-center gap-2 border-b border-[#B58F1E] pb-1.5 text-xs font-semibold text-[#01163F] transition-colors hover:text-[#B58F1E] sm:text-sm"
+                        >
+                            View verified properties
+                            <ArrowRight size={16} />
+                        </Link>
+                    </div>
+
+                    <div className="grid grid-cols-2 items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                        {verifiedPropertyFeed.length > 0 ? (
+                            verifiedPropertyFeed.map((property, index) => (
+                                <PropertyCard
+                                    key={
+                                        property.id ||
+                                        property._id ||
+                                        property.slug ||
+                                        `verified-property-${index}`
+                                    }
+                                    property={property}
+                                />
+                            ))
+                        ) : (
+                            <p className="col-span-full rounded-xl bg-gray-50 p-8 text-center text-sm text-gray-500">
+                                No verified properties are available in this location yet.
+                            </p>
+                        )}
+                    </div>
+                </section>
+
+
+            </div>
+        </main>
+    );
+}
+
+

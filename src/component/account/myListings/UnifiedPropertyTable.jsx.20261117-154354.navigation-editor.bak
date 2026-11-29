@@ -1,0 +1,1214 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import {
+  Building2,
+  FilePenLine,
+  ExternalLink,
+  X,
+  Loader2,
+  RefreshCw,
+  KeyRound,
+  Copy,
+} from "lucide-react";
+
+function formatPrice(price, currency = "NGN", pricePeriod) {
+  if (price === null || price === undefined || price === "") {
+    return "Price on request";
+  }
+
+  const numericPrice = Number(price);
+
+  if (!Number.isFinite(numericPrice)) {
+    return `${currency} ${price}`;
+  }
+
+  try {
+    const formatted = new Intl.NumberFormat("en-NG", {
+      style: "currency",
+      currency: currency || "NGN",
+      maximumFractionDigits: 0,
+    }).format(numericPrice);
+
+    return pricePeriod ? `${formatted} / ${String(pricePeriod).toLowerCase()}` : formatted;
+  } catch {
+    return `${currency || "NGN"} ${numericPrice.toLocaleString()}`;
+  }
+}
+
+function formatStatus(listing) {
+  const status = listing.displayStatus || listing.status || "DRAFT";
+
+  const labels = {
+    PUBLISHED: "Published",
+    APPROVED: "Published",
+    DRAFT: "Draft",
+    PENDING_REVIEW: "Pending review",
+    REJECTED: "Rejected",
+    ARCHIVED: "Archived",
+  };
+
+  return labels[status] || status.replace(/_/g, " ").toLowerCase();
+}
+
+function statusClasses(listing) {
+  const status = listing.displayStatus || listing.status;
+
+  if (status === "PUBLISHED" || status === "APPROVED") {
+    return "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300";
+  }
+
+  if (status === "PENDING_REVIEW") {
+    return "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300";
+  }
+
+  if (status === "REJECTED") {
+    return "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300";
+  }
+
+  if (status === "ARCHIVED") {
+    return "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300";
+  }
+
+  return "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300";
+}
+
+function formatDate(value) {
+  if (!value) return "â€”";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "â€”";
+
+  return date.toLocaleDateString("en-NG", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+
+const availabilityOptions = [
+  { value: "AVAILABLE", label: "Available" },
+  { value: "RENTED", label: "Rented" },
+  { value: "SOLD", label: "Sold" },
+  { value: "UNAVAILABLE", label: "Unavailable" },
+];
+
+export default function UnifiedPropertyTable({
+  listings = [],
+  loading = false,
+  onRefresh,
+}) {
+  const [savingAvailability, setSavingAvailability] = useState({});
+  const [availabilityErrors, setAvailabilityErrors] = useState({});
+
+  const [tourProperty, setTourProperty] = useState(null);
+  const [tourFile, setTourFile] = useState(null);
+  const [panoramaFiles, setPanoramaFiles] = useState([]);
+  const [panoramaTitles, setPanoramaTitles] = useState([]);
+  const [startPanoramaScene, setStartPanoramaScene] = useState(0);
+  const [uploadingTour, setUploadingTour] = useState(false);
+  const [tourError, setTourError] = useState("");
+  const [tourSuccess, setTourSuccess] = useState("");
+
+  const [tourPins, setTourPins] = useState([]);
+  const [loadingTourPins, setLoadingTourPins] = useState(false);
+  const [generatingTourPin, setGeneratingTourPin] = useState(false);
+  const [revokingTourPinId, setRevokingTourPinId] = useState("");
+  const [generatedTourPin, setGeneratedTourPin] = useState(null);
+  const [tourPinError, setTourPinError] = useState("");
+  const [tourPinSuccess, setTourPinSuccess] = useState("");
+
+
+
+  async function loadTourPinsForProperty(propertyId) {
+    if (!propertyId) return;
+
+    setLoadingTourPins(true);
+    setTourPinError("");
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/properties/${encodeURIComponent(propertyId)}/virtual-tour/pins`,
+        {
+          method: "GET",
+          credentials: "include",
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || data.success !== true) {
+        throw new Error(data.message || "Unable to load PIN history.");
+      }
+
+      setTourPins(Array.isArray(data.pins) ? data.pins : []);
+    } catch (error) {
+      setTourPinError(error.message || "Unable to load PIN history.");
+    } finally {
+      setLoadingTourPins(false);
+    }
+  }
+
+  async function generateVirtualTourPin() {
+    const propertyId = tourProperty?.propertyId || tourProperty?.id;
+
+    if (!propertyId || tourProperty?.isOwner !== true) return;
+
+    setGeneratingTourPin(true);
+    setTourPinError("");
+    setTourPinSuccess("");
+    setGeneratedTourPin(null);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/properties/${encodeURIComponent(propertyId)}/virtual-tour/pins`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { Accept: "application/json" },
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || data.success !== true || !data.pin?.code) {
+        throw new Error(data.message || "Unable to generate a tour PIN.");
+      }
+
+      setGeneratedTourPin({
+        code: String(data.pin.code),
+        expiresInHours: Number(data.pin.expiresInHours) || 48,
+      });
+
+      setTourPinSuccess("PIN generated. Copy it and send it privately to your buyer.");
+
+      await loadTourPinsForProperty(propertyId);
+    } catch (error) {
+      setTourPinError(error.message || "Unable to generate a tour PIN.");
+    } finally {
+      setGeneratingTourPin(false);
+    }
+  }
+
+  async function copyGeneratedTourPin() {
+    if (!generatedTourPin?.code) return;
+
+    try {
+      await navigator.clipboard.writeText(generatedTourPin.code);
+      setTourPinSuccess("PIN copied. You can now send it privately to your buyer.");
+    } catch {
+      setTourPinError("Unable to copy automatically. Please select and copy the PIN.");
+    }
+  }
+
+  async function revokeVirtualTourPin(pinId) {
+    const propertyId = tourProperty?.propertyId || tourProperty?.id;
+
+    if (!propertyId || !pinId || tourProperty?.isOwner !== true) return;
+
+    setRevokingTourPinId(pinId);
+    setTourPinError("");
+    setTourPinSuccess("");
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/properties/${encodeURIComponent(propertyId)}/virtual-tour/pins/${encodeURIComponent(pinId)}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+          headers: { Accept: "application/json" },
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || data.success !== true) {
+        throw new Error(data.message || "Unable to revoke this PIN.");
+      }
+
+      setTourPinSuccess("Unused PIN revoked successfully.");
+      await loadTourPinsForProperty(propertyId);
+    } catch (error) {
+      setTourPinError(error.message || "Unable to revoke this PIN.");
+    } finally {
+      setRevokingTourPinId("");
+    }
+  }
+
+  async function uploadNativePanoramas() {
+    const propertyId = tourProperty?.propertyId || tourProperty?.id;
+
+    if (!propertyId) {
+      setTourError("The property could not be identified.");
+      return;
+    }
+
+    if (panoramaFiles.length < 1 || panoramaFiles.length > 10) {
+      setTourError("Select between 1 and 10 panorama images.");
+      return;
+    }
+
+    if (panoramaTitles.length !== panoramaFiles.length) {
+      setTourError("Please provide a name for every room.");
+      return;
+    }
+
+    if (
+      panoramaTitles.some(
+        (title) => !title.trim() || title.trim().length > 80
+      )
+    ) {
+      setTourError("Room names must be between 1 and 80 characters.");
+      return;
+    }
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    const allowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+    const totalSize = panoramaFiles.reduce(
+      (total, file) => total + file.size,
+      0
+    );
+
+    if (
+      panoramaFiles.some((file) => {
+        const extension = file.name
+          .slice(file.name.lastIndexOf("."))
+          .toLowerCase();
+
+        return (
+          !allowedExtensions.includes(extension) ||
+          (file.type && !allowedTypes.includes(file.type))
+        );
+      })
+    ) {
+      setTourError("Use JPEG, PNG, or WebP panorama images only.");
+      return;
+    }
+
+    if (panoramaFiles.some((file) => file.size > 25 * 1024 * 1024)) {
+      setTourError("Each panorama image must not exceed 25MB.");
+      return;
+    }
+
+    if (totalSize > 100 * 1024 * 1024) {
+      setTourError("The combined panorama upload cannot exceed 100MB.");
+      return;
+    }
+
+    if (
+      !Number.isInteger(startPanoramaScene) ||
+      startPanoramaScene < 0 ||
+      startPanoramaScene >= panoramaFiles.length
+    ) {
+      setTourError("Choose a valid starting room.");
+      return;
+    }
+
+    setUploadingTour(true);
+    setTourError("");
+    setTourSuccess("");
+
+    try {
+      const formData = new FormData();
+
+      panoramaFiles.forEach((file) => {
+        formData.append("panoramas", file);
+      });
+
+      formData.append(
+        "sceneTitles",
+        JSON.stringify(panoramaTitles.map((title) => title.trim()))
+      );
+
+      formData.append("startSceneIndex", String(startPanoramaScene));
+
+      const response = await fetch(
+        `${API_URL}/api/properties/${encodeURIComponent(propertyId)}/virtual-tour/panoramas`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+          },
+          body: formData,
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || data.success !== true) {
+        throw new Error(
+          data.message || "Unable to upload the 360 panorama tour."
+        );
+      }
+
+      setTourSuccess("360 panorama tour uploaded successfully!");
+      setPanoramaFiles([]);
+      setPanoramaTitles([]);
+      setStartPanoramaScene(0);
+
+      if (onRefresh) {
+        await onRefresh();
+      }
+    } catch (error) {
+      setTourError(
+        error.message || "Unable to upload the 360 panorama tour."
+      );
+    } finally {
+      setUploadingTour(false);
+    }
+  }
+  async function uploadVirtualTour() {
+    if (!tourProperty?.id) return;
+
+    if (!tourFile) {
+      setTourError("Please select a Marzipano ZIP file.");
+      return;
+    }
+
+    if (!tourFile.name.toLowerCase().endsWith(".zip")) {
+      setTourError("Only ZIP files are allowed.");
+      return;
+    }
+
+    const MAX_SIZE = 250 * 1024 * 1024;
+
+    if (tourFile.size > MAX_SIZE) {
+      setTourError("The ZIP file must not exceed 250MB.");
+      return;
+    }
+
+    setUploadingTour(true);
+    setTourError("");
+    setTourSuccess("");
+
+    try {
+      const formData = new FormData();
+      formData.append("tourZip", tourFile);
+
+      const response = await fetch(
+        `${API_URL}/api/properties/${encodeURIComponent(
+          (tourProperty.propertyId || tourProperty.id)
+        )}/virtual-tour/upload`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+          },
+          body: formData,
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || data.success !== true) {
+        throw new Error(
+          data.message || "Unable to upload the virtual tour."
+        );
+      }
+
+      setTourSuccess(
+        "Virtual tour uploaded successfully!"
+      );
+
+      setTourFile(null);
+
+      if (onRefresh) {
+        await onRefresh();
+      }
+    } catch (error) {
+      setTourError(
+        error.message || "Unable to upload the virtual tour."
+      );
+    } finally {
+      setUploadingTour(false);
+    }
+  }
+
+
+
+  async function updateAvailability(propertyId, availabilityStatus) {
+    setSavingAvailability((current) => ({ ...current, [propertyId]: true }));
+    setAvailabilityErrors((current) => ({ ...current, [propertyId]: "" }));
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/properties/${encodeURIComponent(propertyId)}/availability`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({ availabilityStatus }),
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to update availability.");
+      }
+
+      if (onRefresh) await onRefresh();
+    } catch (error) {
+      setAvailabilityErrors((current) => ({
+        ...current,
+        [propertyId]: error.message || "Unable to update availability.",
+      }));
+    } finally {
+      setSavingAvailability((current) => ({
+        ...current,
+        [propertyId]: false,
+      }));
+    }
+  }
+  if (loading) {
+    return (
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-[#131e30]">
+        <div className="space-y-4 p-5">
+          {[1, 2, 3, 4].map((item) => (
+            <div
+              key={item}
+              className="flex animate-pulse items-center gap-4"
+            >
+              <div className="h-14 w-16 rounded-lg bg-slate-200 dark:bg-slate-700" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3 w-1/3 rounded bg-slate-200 dark:bg-slate-700" />
+                <div className="h-3 w-1/2 rounded bg-slate-100 dark:bg-slate-800" />
+              </div>
+              <div className="hidden h-7 w-20 rounded-full bg-slate-200 dark:bg-slate-700 sm:block" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (!listings.length) {
+    return (
+      <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center dark:border-slate-700 dark:bg-[#131e30]">
+        <Building2
+          size={38}
+          className="mx-auto text-slate-300 dark:text-slate-600"
+        />
+        <h3 className="mt-3 font-bold text-[#01163f] dark:text-white">
+          No listings found
+        </h3>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Your original properties and authorized agent reposts will appear together here.
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <Link
+            href="/properties/create"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#01163f] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#034361] dark:bg-[#c9a227] dark:text-[#01163f]"
+          >
+            Add property
+          </Link>
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <RefreshCw size={15} />
+              Refresh
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-[#131e30]">
+      <div className="overflow-x-auto">
+
+        
+        <table className="w-full min-w-[980px] border-collapse text-left">
+          <thead>
+            <tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-400">
+              <th className="px-5 py-4 font-bold">Listing</th>
+              <th className="px-4 py-4 font-bold">Source</th>
+              <th className="px-4 py-4 font-bold">Status</th>
+              <th className="px-4 py-4 font-bold">Availability</th>
+              <th className="px-4 py-4 font-bold">Price</th>
+              <th className="px-4 py-4 font-bold">Last updated</th>
+              <th className="px-5 py-4 text-right font-bold">Actions</th>
+
+            </tr>
+          </thead>
+
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {listings.map((listing) => {
+              const isRepost = listing.sourceType === "AGENT_REPOST";
+
+              console.log("TOUR BUTTON CHECK:", {
+                title: listing.title,
+                id: listing.id,
+                sourceType: listing.sourceType,
+                isRepost,
+              });
+              const editPath = isRepost
+                ? `/agent/reposts/${listing.id}/edit`
+                : `/listings/edit/${listing.id}`;
+
+              const firstImage = Array.isArray(listing.images)
+                ? listing.images.find((media) => media?.url)
+                : null;
+
+              const location = [
+                listing.address,
+                listing.city,
+                listing.state,
+              ].filter(Boolean).join(", ");
+
+              return (
+                <tr
+                  key={`${listing.sourceType || "OWNER_PROPERTY"}:${listing.id}`}
+                  className="transition hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+                >
+                  <td className="px-5 py-4">
+                    <div className="flex min-w-[250px] items-center gap-3">
+                      <div className="h-14 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
+                        {firstImage ? (
+                          <img
+                            src={firstImage.url}
+                            alt={firstImage.altText || listing.title || "Property"}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center">
+                            <Building2
+                              size={23}
+                              className="text-slate-400"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="max-w-[260px] truncate text-sm font-bold text-[#01163f] dark:text-white">
+                          {listing.title || "Untitled listing"}
+                        </p>
+                        <p className="mt-1 max-w-[260px] truncate text-xs text-slate-500 dark:text-slate-400">
+                          {location || "Location not provided"}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td className="px-4 py-4">
+                    <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${isRepost
+                      ? "bg-[#c9a227]/15 text-[#9a7410] dark:text-[#e4c45e]"
+                      : "bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
+                      }`}>
+                      {isRepost ? "Agent repost" : "Original listing"}
+                    </span>
+                  </td>
+
+                  <td className="px-4 py-4">
+                    <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${statusClasses(listing)}`}>
+                      {formatStatus(listing)}
+                    </span>
+                  </td>
+
+                  <td className="px-4 py-4">
+                    {!isRepost && listing.isOwner ? (
+                      <div className="min-w-[145px]">
+                        <select
+                          value={listing.availabilityStatus || "AVAILABLE"}
+                          disabled={Boolean(savingAvailability[listing.id])}
+                          onChange={(event) =>
+                            updateAvailability(listing.id, event.target.value)
+                          }
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-[#c9a227] disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                          aria-label={`Availability for ${listing.title || "property"}`}
+                        >
+                          {availabilityOptions.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                        {availabilityErrors[listing.id] && (
+                          <p className="mt-1 max-w-[180px] text-xs text-red-600">
+                            {availabilityErrors[listing.id]}
+                          </p>
+                        )}
+                        {savingAvailability[listing.id] && (
+                          <p className="mt-1 text-xs text-slate-500">Savingâ€¦</p>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-xs text-slate-400">
+                        {listing.availabilityStatus
+                          ? listing.availabilityStatus.replace(/_/g, " ").toLowerCase()
+                          : "â€”"}
+                      </span>
+                    )}
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-4 text-sm font-semibold text-[#01163f] dark:text-white">
+                    {formatPrice(listing.price, listing.currency, listing.pricePeriod)}
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-4 text-sm text-slate-500 dark:text-slate-400">
+                    {formatDate(listing.updatedAt || listing.createdAt)}
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <div className="flex flex-wrap justify-end gap-2">
+                      {(listing.isOwner === true || isRepost) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTourProperty(listing);
+                            setTourFile(null);
+                            setPanoramaFiles([]);
+                            setPanoramaTitles([]);
+                            setStartPanoramaScene(0);
+                            setTourError("");
+                            setTourSuccess("");
+                            setTourPins([]);
+                            setGeneratedTourPin(null);
+                            setTourPinError("");
+                            setTourPinSuccess("");
+
+                            if (listing.isOwner === true) {
+                              void loadTourPinsForProperty(
+                                listing.propertyId || listing.id
+                              );
+                            }
+                          }}
+                          className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-[#c9a227] px-3 py-2 text-xs font-semibold text-[#9a7410] transition hover:bg-[#c9a227]/10 dark:text-[#e4c45e]"
+                        >
+                          <KeyRound size={14} />
+                          Configure tour
+                        </button>
+                      )}
+
+                      <Link
+                        href={editPath}
+
+                        className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-[#01163f] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#034361] dark:bg-[#c9a227] dark:text-[#01163f]"
+                      >
+                        <FilePenLine size={14} />
+                        {isRepost ? "Edit repost" : "Edit listing"}
+                      </Link>
+                    </div>
+                    {!isRepost && (
+                      <div className="mt-2 text-right">
+                        <Link
+                          href={`/properties/${listing.id}`}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#c9a227] dark:text-slate-400"
+                        >
+                          View <ExternalLink size={12} />
+                        </Link>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        Original listings and agent reposts are shown together. Editing a repost does not edit the owner&apos;s original listing.
+      </div>
+
+
+      {tourProperty && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-[#131e30]">
+
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-[#01163f] dark:text-white">
+                  Upload virtual tour
+                </h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  {tourProperty.title || "Property"}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (uploadingTour) return;
+                  setTourProperty(null);
+                  setTourFile(null);
+                  setPanoramaFiles([]);
+                  setPanoramaTitles([]);
+                  setStartPanoramaScene(0);
+                  setTourError("");
+                  setTourSuccess("");
+                }}
+                disabled={uploadingTour}
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50 dark:hover:bg-slate-800"
+                aria-label="Close modal"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {tourProperty.isOwner === true && (
+              <section className="mb-6 rounded-xl border border-[#c9a227]/40 bg-amber-50/50 p-4 dark:bg-slate-900/60">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-[#01163f] dark:text-white">
+                      Buyer virtual-tour access
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                      Generate a six-digit PIN and send it privately to your buyer.
+                      Each PIN expires after 48 hours and can only be used once.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={generateVirtualTourPin}
+                    disabled={generatingTourPin}
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#01163f] px-3 py-2 text-xs font-semibold text-white hover:bg-[#034361] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#c9a227] dark:text-[#01163f]"
+                  >
+                    {generatingTourPin && (
+                      <Loader2 size={14} className="animate-spin" />
+                    )}
+                    {generatingTourPin ? "Generating..." : "Generate PIN"}
+                  </button>
+                </div>
+
+                {generatedTourPin && (
+                  <div className="mt-4 rounded-lg border border-emerald-300 bg-white p-4 dark:border-emerald-800 dark:bg-slate-950">
+                    <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                      Your new virtual-tour PIN
+                    </p>
+
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
+                      <span className="font-mono text-3xl font-bold tracking-[0.25em] text-[#01163f] dark:text-white">
+                        {generatedTourPin.code}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={copyGeneratedTourPin}
+                        className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                      >
+                        <Copy size={14} />
+                        Copy PIN
+                      </button>
+                    </div>
+
+                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                      Expires in {generatedTourPin.expiresInHours} hours.
+                      Save or send it now; it cannot be retrieved from history later.
+                    </p>
+                  </div>
+                )}
+
+                {tourPinError && (
+                  <p className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-700 dark:bg-red-950/30 dark:text-red-300">
+                    {tourPinError}
+                  </p>
+                )}
+
+                {tourPinSuccess && (
+                  <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300">
+                    {tourPinSuccess}
+                  </p>
+                )}
+
+                <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-700">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <h4 className="text-xs font-bold text-[#01163f] dark:text-white">
+                      PIN history
+                    </h4>
+
+                    <button
+                      type="button"
+                      onClick={() => loadTourPinsForProperty(
+                        tourProperty.propertyId || tourProperty.id
+                      )}
+                      disabled={loadingTourPins}
+                      className="text-xs font-semibold text-[#9a7410] hover:underline disabled:opacity-50 dark:text-[#e4c45e]"
+                    >
+                      {loadingTourPins ? "Refreshing..." : "Refresh"}
+                    </button>
+                  </div>
+
+                  {loadingTourPins ? (
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Loading PIN history...
+                    </p>
+                  ) : tourPins.length === 0 ? (
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      No PINs have been generated for this property yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {tourPins.map((pin) => {
+                        const statusStyles = {
+                          ACTIVE: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+                          USED: "bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
+                          EXPIRED: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+                          REVOKED: "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300",
+                        };
+
+                        return (
+                          <div
+                            key={pin.id}
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-950"
+                          >
+                            <div>
+                              <span className={`inline-flex rounded-full px-2 py-1 text-[10px] font-bold ${statusStyles[pin.status] || statusStyles.EXPIRED}`}>
+                                {pin.status || "UNKNOWN"}
+                              </span>
+
+                              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                Generated: {formatDate(pin.createdAt)}
+                              </p>
+
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                Expires: {formatDate(pin.expiresAt)}
+                              </p>
+
+                              {pin.redeemedAt && (
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                  Used: {formatDate(pin.redeemedAt)}
+                                </p>
+                              )}
+                            </div>
+
+                            {pin.status === "ACTIVE" && (
+                              <button
+                                type="button"
+                                onClick={() => revokeVirtualTourPin(pin.id)}
+                                disabled={revokingTourPinId === pin.id}
+                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30"
+                              >
+                                {revokingTourPinId === pin.id && (
+                                  <Loader2 size={12} className="animate-spin" />
+                                )}
+                                Revoke
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            <section className="mb-5 rounded-xl border border-[#c9a227]/40 bg-white p-4 dark:border-slate-700 dark:bg-slate-900/40">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#c9a227]/15">
+                  <KeyRound size={20} className="text-[#c9a227]" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[#01163f] dark:text-white">
+                    Create a 360° tour with TALPLACE
+                  </h3>
+                  <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                    Upload equirectangular 360° panorama images directly. Add rooms, name each scene and choose where visitors start. Use images with a 2:1 aspect ratio.
+                  </p>
+                </div>
+              </div>
+
+              <input
+                id="native-panorama-files"
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                multiple
+                disabled={uploadingTour}
+                className="hidden"
+                onChange={(event) => {
+                  const selectedFiles = Array.from(event.target.files || []);
+
+                  setTourError("");
+                  setTourSuccess("");
+                  setPanoramaFiles([]);
+                  setPanoramaTitles([]);
+                  setStartPanoramaScene(0);
+
+                  if (!selectedFiles.length) return;
+
+                  if (selectedFiles.length > 10) {
+                    setTourError("Select no more than 10 panorama images.");
+                    event.target.value = "";
+                    return;
+                  }
+
+                  const validExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+                  const validMimeTypes = ["image/jpeg", "image/png", "image/webp"];
+
+                  const invalidFile = selectedFiles.find((file) => {
+                    const extension = file.name
+                      .slice(file.name.lastIndexOf("."))
+                      .toLowerCase();
+
+                    return (
+                      !validExtensions.includes(extension) ||
+                      (file.type && !validMimeTypes.includes(file.type))
+                    );
+                  });
+
+                  if (invalidFile) {
+                    setTourError("Use JPEG, PNG or WebP panorama images only.");
+                    event.target.value = "";
+                    return;
+                  }
+
+                  if (selectedFiles.some((file) => file.size > 25 * 1024 * 1024)) {
+                    setTourError("Each panorama image must not exceed 25MB.");
+                    event.target.value = "";
+                    return;
+                  }
+
+                  const totalSize = selectedFiles.reduce(
+                    (total, file) => total + file.size,
+                    0
+                  );
+
+                  if (totalSize > 100 * 1024 * 1024) {
+                    setTourError("The combined panorama upload cannot exceed 100MB.");
+                    event.target.value = "";
+                    return;
+                  }
+
+                  setPanoramaFiles(selectedFiles);
+                  setPanoramaTitles(
+                    selectedFiles.map((file, index) => {
+                      const name = file.name
+                        .replace(/\.[^.]+$/, "")
+                        .replace(/[-_]+/g, " ")
+                        .trim();
+
+                      return name || `Room ${index + 1}`;
+                    })
+                  );
+                }}
+              />
+
+              <label
+                htmlFor="native-panorama-files"
+                className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#01163f] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#034361] dark:bg-[#c9a227] dark:text-[#01163f]"
+              >
+                <FilePenLine size={15} />
+                Choose 360° panorama images
+              </label>
+
+              <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                1–10 images · JPEG, PNG or WebP · 25MB maximum per image · 100MB total
+              </p>
+
+              {panoramaFiles.length > 0 && (
+                <div className="mt-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-[#01163f] dark:text-white">
+                      Your rooms ({panoramaFiles.length})
+                    </h4>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {(panoramaFiles.reduce((total, file) => total + file.size, 0) / (1024 * 1024)).toFixed(1)} MB total
+                    </span>
+                  </div>
+
+                  {panoramaFiles.map((file, index) => (
+                    <div
+                      key={`${file.name}-${file.lastModified}-${index}`}
+                      className="rounded-lg border border-slate-200 p-3 dark:border-slate-700"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label
+                          htmlFor={`panorama-title-${index}`}
+                          className="text-xs font-semibold text-slate-700 dark:text-slate-200"
+                        >
+                          Room {index + 1}
+                        </label>
+
+                        <label className="flex items-center gap-2 text-[11px] font-medium text-[#9a7410] dark:text-[#e4c45e]">
+                          <input
+                            type="radio"
+                            name="start-panorama-scene"
+                            checked={startPanoramaScene === index}
+                            onChange={() => setStartPanoramaScene(index)}
+                            disabled={uploadingTour}
+                          />
+                          Starting room
+                        </label>
+                      </div>
+
+                      <input
+                        id={`panorama-title-${index}`}
+                        type="text"
+                        maxLength={80}
+                        value={panoramaTitles[index] || ""}
+                        onChange={(event) => {
+                          const nextTitles = [...panoramaTitles];
+                          nextTitles[index] = event.target.value;
+                          setPanoramaTitles(nextTitles);
+                        }}
+                        disabled={uploadingTour}
+                        placeholder="e.g. Living Room"
+                        className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#c9a227] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                      />
+
+                      <p className="mt-1 truncate text-[10px] text-slate-400">
+                        {file.name} · {(file.size / (1024 * 1024)).toFixed(2)} MB
+                      </p>
+                    </div>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={uploadNativePanoramas}
+                    disabled={uploadingTour || panoramaFiles.length === 0}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#c9a227] px-4 py-3 text-sm font-bold text-[#01163f] transition hover:bg-[#d9b43b] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {uploadingTour && (
+                      <Loader2 size={16} className="animate-spin" />
+                    )}
+                    {uploadingTour ? "Uploading 360° tour..." : "Upload TALPLACE 360° tour"}
+                  </button>
+                </div>
+              )}
+            </section>
+
+            <div className="mb-3 flex items-center gap-2">
+              <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Or use an existing Marzipano tour
+              </span>
+              <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+            </div>
+            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center dark:border-slate-600 dark:bg-slate-900/50">
+
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#c9a227]/15">
+                <KeyRound size={26} className="text-[#c9a227]" />
+              </div>
+
+              <h3 className="mt-4 text-sm font-bold text-[#01163f] dark:text-white">
+                Select your Marzipano tour ZIP
+              </h3>
+
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                Upload the ZIP file exported from Marzipano Tool.
+                Maximum file size: 250MB.
+              </p>
+
+              <input
+                id="tour-zip"
+                type="file"
+                accept=".zip,application/zip,application/x-zip-compressed"
+                disabled={uploadingTour}
+                onChange={(event) => {
+                  const selectedFile = event.target.files?.[0] || null;
+
+                  setTourError("");
+                  setTourSuccess("");
+
+                  if (!selectedFile) {
+                    setTourFile(null);
+                    return;
+                  }
+
+                  if (!selectedFile.name.toLowerCase().endsWith(".zip")) {
+                    setTourFile(null);
+                    setTourError("Please select a ZIP file.");
+                    event.target.value = "";
+                    return;
+                  }
+
+                  if (selectedFile.size > 250 * 1024 * 1024) {
+                    setTourFile(null);
+                    setTourError("The ZIP file must not exceed 250MB.");
+                    event.target.value = "";
+                    return;
+                  }
+
+                  setTourFile(selectedFile);
+                }}
+                className="hidden"
+              />
+
+              <label
+                htmlFor="tour-zip"
+                className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#c9a227] px-5 py-2.5 text-sm font-semibold text-[#9a7410] transition hover:bg-[#c9a227]/10 dark:text-[#e4c45e]"
+              >
+                <FilePenLine size={16} />
+                Choose ZIP file
+              </label>
+
+              {tourFile && (
+                <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3 text-left dark:border-slate-700 dark:bg-[#131e30]">
+                  <p className="truncate text-sm font-semibold text-[#01163f] dark:text-white">
+                    {tourFile.name}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {(tourFile.size / (1024 * 1024)).toFixed(2)} MB
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {tourError && (
+              <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">
+                {tourError}
+              </p>
+            )}
+
+            {tourSuccess && (
+              <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300">
+                {tourSuccess}
+              </p>
+            )}
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setTourProperty(null);
+                  setTourFile(null);
+                  setPanoramaFiles([]);
+                  setPanoramaTitles([]);
+                  setStartPanoramaScene(0);
+                  setTourError("");
+                  setTourSuccess("");
+                }}
+                disabled={uploadingTour}
+                className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                Close
+              </button>
+
+              <button
+                type="button"
+                onClick={uploadVirtualTour}
+                disabled={uploadingTour || !tourFile}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#01163f] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#034361] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#c9a227] dark:text-[#01163f]"
+              >
+                {uploadingTour && (
+                  <Loader2 size={16} className="animate-spin" />
+                )}
+
+                {uploadingTour ? "Uploading..." : "Upload virtual tour"}
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

@@ -6,17 +6,46 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "server": "node server/index.cjs"
   },
   "dependencies": {
-    "next": "16.3.4",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bcryptjs": "^3.0.3",
+    "cloudinary": "^2.11.0",
+    "connect-pg-simple": "^10.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.8",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.4",
+    "express-session": "^1.19.0",
+    "ffmpeg-static": "^5.3.0",
+    "google-auth-library": "^10.9.1",
+    "helmet": "^8.3.0",
+    "lucide-react": "^1.39.0",
+    "mime-types": "^3.0.2",
+    "multer": "^2.5.0",
+    "next": "^16.4.6",
+    "next-auth": "^4.24.15",
+    "pannellum": "2.5.7",
+    "pg": "^8.23.1",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "react-icons": "^5.7.0",
+    "recharts": "^3.10.1",
+    "resend": "^6.34.1",
+    "sharp": "^0.35.5",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4",
+    "uuid": "^14.0.3",
+    "yauzl": "^3.4.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "eslint": "^9",
-    "eslint-config-next": "16.3.4",
+    "eslint-config-next": "^16.4.6",
+    "prisma": "^7.10.1",
     "tailwindcss": "^4"
   }
 }
