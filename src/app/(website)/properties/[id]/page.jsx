@@ -1,4 +1,4 @@
-﻿
+
 "use client";
 
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -2391,242 +2391,6 @@ export default function VerifiedPropertyDetailsPage({ params }) {
               </p>
             </section>
 
-            {/* Property reviews */}
-            <section
-              id="property-reviews"
-              className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7"
-            >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-xl font-bold text-slate-900">
-                    Property reviews
-                  </h2>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Read feedback from people who have reviewed this property.
-                  </p>
-                </div>
-
-                <div className="rounded-xl bg-amber-50 px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <Star
-                      size={20}
-                      className="fill-amber-400 text-amber-400"
-                    />
-                    <span className="text-xl font-bold text-slate-900">
-                      {reviewSummary.averageRating.toFixed(1)}
-                    </span>
-                    <span className="text-sm text-slate-500">/ 5</span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-600">
-                    {reviewSummary.reviewCount} approved{" "}
-                    {reviewSummary.reviewCount === 1 ? "review" : "reviews"}
-                  </p>
-                </div>
-              </div>
-
-              {reviewsError && (
-                <div
-                  role="alert"
-                  className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
-                >
-                  {reviewsError}
-                </div>
-              )}
-
-              {reviewsLoading ? (
-                <div className="mt-6 flex items-center justify-center gap-2 py-8 text-sm text-slate-500">
-                  <Loader2 size={18} className="animate-spin" />
-                  Loading property reviews...
-                </div>
-              ) : propertyReviews.length > 0 ? (
-                <div className="mt-6 divide-y divide-slate-100">
-                  {propertyReviews.map((review) => (
-                    <article key={review.id} className="py-5 first:pt-0 last:pb-0">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                          <p className="font-semibold text-slate-900">
-                            {review.reviewerName || "TalPlace user"}
-                          </p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {review.createdAt
-                              ? new Date(review.createdAt).toLocaleDateString(
-                                undefined,
-                                {
-                                  day: "numeric",
-                                  month: "long",
-                                  year: "numeric",
-                                }
-                              )
-                              : ""}
-                          </p>
-                        </div>
-
-                        <div
-                          className="flex items-center gap-0.5"
-                          aria-label={`${review.rating} out of 5 stars`}
-                        >
-                          {[1, 2, 3, 4, 5].map((star) => (
-                            <Star
-                              key={star}
-                              size={16}
-                              className={
-                                star <= Number(review.rating)
-                                  ? "fill-amber-400 text-amber-400"
-                                  : "text-slate-300"
-                              }
-                            />
-                          ))}
-                        </div>
-                      </div>
-
-                      <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-600">
-                        {review.comment}
-                      </p>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                !reviewsError && (
-                  <div className="mt-6 rounded-xl bg-slate-50 px-4 py-7 text-center">
-                    <MessageCircle
-                      size={25}
-                      className="mx-auto text-slate-400"
-                    />
-                    <p className="mt-3 font-semibold text-slate-800">
-                      No reviews yet
-                    </p>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Be the first to share your experience with this property.
-                    </p>
-                  </div>
-                )
-              )}
-
-              <div className="mt-7 border-t border-slate-100 pt-6">
-                <h3 className="text-lg font-bold text-slate-900">
-                  Write a review
-                </h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  Your review will be checked by our team before it appears publicly.
-                </p>
-
-                {authLoading ? (
-                  <div className="mt-5 flex items-center gap-2 text-sm text-slate-500">
-                    <Loader2 size={17} className="animate-spin" />
-                    Checking your sign-in status...
-                  </div>
-                ) : currentUser ? (
-                  <form
-                    onSubmit={handlePropertyReviewSubmit}
-                    className="mt-5 space-y-4"
-                  >
-                    <div>
-                      <label className="block text-sm font-semibold text-slate-700">
-                        Your rating
-                      </label>
-
-                      <div className="mt-2 flex items-center gap-1">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <button
-                            key={star}
-                            type="button"
-                            onClick={() => setReviewRating(star)}
-                            aria-label={`Rate ${star} out of 5 stars`}
-                            aria-pressed={reviewRating === star}
-                            className="rounded-md p-1 transition hover:scale-110 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                          >
-                            <Star
-                              size={28}
-                              className={
-                                star <= reviewRating
-                                  ? "fill-amber-400 text-amber-400"
-                                  : "text-slate-300"
-                              }
-                            />
-                          </button>
-                        ))}
-                        <span className="ml-2 text-sm text-slate-600">
-                          {reviewRating} out of 5
-                        </span>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="property-review-comment"
-                        className="block text-sm font-semibold text-slate-700"
-                      >
-                        Your comments
-                      </label>
-                      <textarea
-                        id="property-review-comment"
-                        value={reviewComment}
-                        onChange={(event) =>
-                          setReviewComment(event.target.value)
-                        }
-                        maxLength={2000}
-                        rows={5}
-                        placeholder="Share your thoughts about this property..."
-                        required
-                        className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#034361] focus:ring-2 focus:ring-[#034361]/10"
-                      />
-                      <p className="mt-1 text-right text-xs text-slate-400">
-                        {reviewComment.length}/2000
-                      </p>
-                    </div>
-
-                    {reviewSubmitError && (
-                      <div
-                        role="alert"
-                        className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
-                      >
-                        {reviewSubmitError}
-                      </div>
-                    )}
-
-                    {reviewSuccess && (
-                      <div
-                        role="status"
-                        className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
-                      >
-                        {reviewSuccess}
-                      </div>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={reviewSubmitting}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#034361] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#02344b] disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {reviewSubmitting ? (
-                        <>
-                          <Loader2 size={17} className="animate-spin" />
-                          Submitting...
-                        </>
-                      ) : (
-                        <>
-                          <Send size={17} />
-                          Submit review
-                        </>
-                      )}
-                    </button>
-                  </form>
-                ) : (
-                  <div className="mt-5 rounded-xl bg-slate-50 p-4">
-                    <p className="text-sm text-slate-600">
-                      You must be signed in to submit a property review.
-                    </p>
-                    <Link
-                      href="/login"
-                      className="mt-3 inline-flex items-center rounded-lg bg-[#034361] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#02344b]"
-                    >
-                      Sign in to write a review
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </section>
-
             {/* Amenities */}
             <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
               <h2 className="text-xl font-bold text-slate-900">
@@ -3757,6 +3521,242 @@ export default function VerifiedPropertyDetailsPage({ params }) {
             </Link>
           </aside>
         </div>
+
+        {/* Property reviews */}
+        <section
+          id="property-reviews"
+          className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-xl font-bold text-slate-900">
+                Property reviews
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Read feedback from people who have reviewed this property.
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-amber-50 px-4 py-3">
+              <div className="flex items-center gap-2">
+                <Star
+                  size={20}
+                  className="fill-amber-400 text-amber-400"
+                />
+                <span className="text-xl font-bold text-slate-900">
+                  {reviewSummary.averageRating.toFixed(1)}
+                </span>
+                <span className="text-sm text-slate-500">/ 5</span>
+              </div>
+              <p className="mt-1 text-xs text-slate-600">
+                {reviewSummary.reviewCount} approved{" "}
+                {reviewSummary.reviewCount === 1 ? "review" : "reviews"}
+              </p>
+            </div>
+          </div>
+
+          {reviewsError && (
+            <div
+              role="alert"
+              className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+            >
+              {reviewsError}
+            </div>
+          )}
+
+          {reviewsLoading ? (
+            <div className="mt-6 flex items-center justify-center gap-2 py-8 text-sm text-slate-500">
+              <Loader2 size={18} className="animate-spin" />
+              Loading property reviews...
+            </div>
+          ) : propertyReviews.length > 0 ? (
+            <div className="mt-6 divide-y divide-slate-100">
+              {propertyReviews.map((review) => (
+                <article key={review.id} className="py-5 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-semibold text-slate-900">
+                        {review.reviewerName || "TalPlace user"}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {review.createdAt
+                          ? new Date(review.createdAt).toLocaleDateString(
+                            undefined,
+                            {
+                              day: "numeric",
+                              month: "long",
+                              year: "numeric",
+                            }
+                          )
+                          : ""}
+                      </p>
+                    </div>
+
+                    <div
+                      className="flex items-center gap-0.5"
+                      aria-label={`${review.rating} out of 5 stars`}
+                    >
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          size={16}
+                          className={
+                            star <= Number(review.rating)
+                              ? "fill-amber-400 text-amber-400"
+                              : "text-slate-300"
+                          }
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-600">
+                    {review.comment}
+                  </p>
+                </article>
+              ))}
+            </div>
+          ) : (
+            !reviewsError && (
+              <div className="mt-6 rounded-xl bg-slate-50 px-4 py-7 text-center">
+                <MessageCircle
+                  size={25}
+                  className="mx-auto text-slate-400"
+                />
+                <p className="mt-3 font-semibold text-slate-800">
+                  No reviews yet
+                </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Be the first to share your experience with this property.
+                </p>
+              </div>
+            )
+          )}
+
+          <div className="mt-7 border-t border-slate-100 pt-6">
+            <h3 className="text-lg font-bold text-slate-900">
+              Write a review
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Your review will be checked by our team before it appears publicly.
+            </p>
+
+            {authLoading ? (
+              <div className="mt-5 flex items-center gap-2 text-sm text-slate-500">
+                <Loader2 size={17} className="animate-spin" />
+                Checking your sign-in status...
+              </div>
+            ) : currentUser ? (
+              <form
+                onSubmit={handlePropertyReviewSubmit}
+                className="mt-5 space-y-4"
+              >
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Your rating
+                  </label>
+
+                  <div className="mt-2 flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewRating(star)}
+                        aria-label={`Rate ${star} out of 5 stars`}
+                        aria-pressed={reviewRating === star}
+                        className="rounded-md p-1 transition hover:scale-110 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      >
+                        <Star
+                          size={28}
+                          className={
+                            star <= reviewRating
+                              ? "fill-amber-400 text-amber-400"
+                              : "text-slate-300"
+                          }
+                        />
+                      </button>
+                    ))}
+                    <span className="ml-2 text-sm text-slate-600">
+                      {reviewRating} out of 5
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="property-review-comment"
+                    className="block text-sm font-semibold text-slate-700"
+                  >
+                    Your comments
+                  </label>
+                  <textarea
+                    id="property-review-comment"
+                    value={reviewComment}
+                    onChange={(event) =>
+                      setReviewComment(event.target.value)
+                    }
+                    maxLength={2000}
+                    rows={5}
+                    placeholder="Share your thoughts about this property..."
+                    required
+                    className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#034361] focus:ring-2 focus:ring-[#034361]/10"
+                  />
+                  <p className="mt-1 text-right text-xs text-slate-400">
+                    {reviewComment.length}/2000
+                  </p>
+                </div>
+
+                {reviewSubmitError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+                  >
+                    {reviewSubmitError}
+                  </div>
+                )}
+
+                {reviewSuccess && (
+                  <div
+                    role="status"
+                    className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
+                  >
+                    {reviewSuccess}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={reviewSubmitting}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#034361] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#02344b] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {reviewSubmitting ? (
+                    <>
+                      <Loader2 size={17} className="animate-spin" />
+                      Submitting...
+                    </>
+                  ) : (
+                    <>
+                      <Send size={17} />
+                      Submit review
+                    </>
+                  )}
+                </button>
+              </form>
+            ) : (
+              <div className="mt-5 rounded-xl bg-slate-50 p-4">
+                <p className="text-sm text-slate-600">
+                  You must be signed in to submit a property review.
+                </p>
+                <Link
+                  href="/login"
+                  className="mt-3 inline-flex items-center rounded-lg bg-[#034361] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#02344b]"
+                >
+                  Sign in to write a review
+                </Link>
+              </div>
+            )}
+          </div>
+        </section>
 
         {/* AGENT REPRESENTATION REQUEST MODAL */}
         {showRepresentationModal && (
