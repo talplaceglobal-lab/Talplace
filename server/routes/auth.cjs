@@ -768,14 +768,15 @@ router.get("/google", (req, res) => {
 
   const googleRedirectPath =
     requestedRedirect.startsWith("/") &&
-    !requestedRedirect.startsWith("//") &&
-    !requestedRedirect.includes("\\") &&
-    !/[\r\n]/.test(requestedRedirect)
+      !requestedRedirect.startsWith("//") &&
+      !requestedRedirect.includes("\\") &&
+      !/[\r\n]/.test(requestedRedirect)
       ? requestedRedirect
       : "/";
 
   req.session.googleOAuthState = state;
   req.session.googleAccountType = requestedAccountType;
+  req.session.googleRedirectPath = googleRedirectPath;
 
   req.session.save((error) => {
     if (error) {
@@ -806,18 +807,30 @@ router.get("/google/callback", async (req, res) => {
     const { code, state, error } = req.query;
 
     if (error) {
-      return res.redirect(`${FRONTEND_URL}/login?error=google_cancelled`);
+      delete req.session.googleOAuthState;
+      delete req.session.googleAccountType;
+      delete req.session.googleRedirectPath;
+
+      return req.session.save((saveError) => {
+        if (saveError) {
+          console.error("OAuth cancellation cleanup failed:", saveError);
+        }
+
+        return res.redirect(
+          `${FRONTEND_URL}/login?error=google_cancelled`
+        );
+      });
     }
 
     if (
       typeof code !== "string" ||
       typeof state !== "string" ||
+      !/^[a-f0-9]{64}$/i.test(state) ||
       !req.session?.googleOAuthState ||
       state !== req.session.googleOAuthState
     ) {
       return res.status(400).send("Invalid Google authentication state.");
     }
-
     const accountType = req.session.googleAccountType || "buyer";
     const googleRedirectPath = req.session.googleRedirectPath || "/";
 
@@ -869,7 +882,13 @@ router.get("/google/callback", async (req, res) => {
 
     if (!user) {
       const id = crypto.randomUUID();
-      const role = accountTypeRoles[accountType] || "SEEKER";
+      const role = accountTypeRoles[accountType];
+
+      if (!role) {
+        return res.redirect(
+          `${FRONTEND_URL}/login?error=invalid_account_type`
+        );
+      }
 
       result = await pool.query(
         `INSERT INTO "User"
@@ -1069,12 +1088,9 @@ router.post("/reset-password", resetPasswordLimiter, async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 12);
 
     const updatedUser = await client.query(
-      `UPDATE "User"
-       SET "passwordHash" = $1,
-           "updatedAt" = NOW()
-       WHERE "id" = $2
-       RETURNING "id"`,
-      [passwordHash, resetRecord.userId]
+      `DELETE FROM public."UserTrustedDevice"
+   WHERE "userId" = $1`,
+      [resetRecord.userId]
     );
 
     if (!updatedUser.rows.length) {

@@ -1,5 +1,5 @@
-﻿export const dynamic = 'force-dynamic';
-
+﻿
+export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import Image from "next/image";
@@ -15,10 +15,18 @@ import {
     Search,
     KeyRound,
     MessageCircle,
+    ChevronDown,
+    ChevronUp,
 } from "lucide-react";
+import TeamMemberCard from "@/component/TeamMemberCard";
+
 
 const API_URL =
     process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+// ==========================================
+// FETCH ABOUT PAGE DATA
+// ==========================================
 
 async function getAboutData() {
     try {
@@ -50,6 +58,10 @@ async function getAboutData() {
     }
 }
 
+// ==========================================
+// VALUES
+// ==========================================
+
 const values = [
     {
         icon: ShieldCheck,
@@ -77,6 +89,10 @@ const values = [
     },
 ];
 
+// ==========================================
+// HOW IT WORKS
+// ==========================================
+
 const steps = [
     {
         number: "01",
@@ -101,6 +117,10 @@ const steps = [
     },
 ];
 
+// ==========================================
+// SECTION LABEL
+// ==========================================
+
 function SectionLabel({ children }) {
     return (
         <p className="mb-3 text-sm font-bold uppercase tracking-[0.18em] text-[#C9A227] dark:text-amber-400">
@@ -108,6 +128,10 @@ function SectionLabel({ children }) {
         </p>
     );
 }
+
+// ==========================================
+// SECTION HEADING
+// ==========================================
 
 function SectionHeading({
     label,
@@ -121,22 +145,20 @@ function SectionHeading({
             <SectionLabel>{label}</SectionLabel>
 
             <h2
-                className={`text-3xl font-bold leading-tight tracking-tight sm:text-4xl ${
-                    dark
-                        ? "text-white"
-                        : "text-gray-900 dark:text-gray-100"
-                }`}
+                className={`text-3xl font-bold leading-tight tracking-tight sm:text-4xl ${dark
+                    ? "text-white"
+                    : "text-gray-900 dark:text-gray-100"
+                    }`}
             >
                 {title}
             </h2>
 
             {description && (
                 <p
-                    className={`mt-4 text-base leading-7 sm:text-lg ${
-                        dark
-                            ? "text-gray-300"
-                            : "text-gray-600 dark:text-gray-300"
-                    }`}
+                    className={`mt-4 text-base leading-7 sm:text-lg ${dark
+                        ? "text-gray-300"
+                        : "text-gray-600 dark:text-gray-300"
+                        }`}
                 >
                     {description}
                 </p>
@@ -145,36 +167,41 @@ function SectionHeading({
     );
 }
 
-function TeamImage({ member, featured = false }) {
-    const imageClass = featured
-        ? "object-cover object-top transition duration-500 group-hover:scale-105"
-        : "object-cover transition duration-500 group-hover:scale-105";
+// ==========================================
+// TEAM IMAGE
+// ==========================================
 
-    if (member.image) {
+function TeamImage({ member }) {
+    if (!member.image) {
         return (
-            <Image
-                src={member.image}
-                alt={member.name}
-                fill
-                sizes={
-                    featured
-                        ? "(max-width: 768px) 100vw, 40vw"
-                        : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                }
-                className={imageClass}
-            />
+            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#01163f] to-[#243d65] text-6xl font-bold text-[#D6B347]">
+                {member.name?.trim()?.charAt(0)?.toUpperCase() || "T"}
+            </div>
         );
     }
 
     return (
-        <div className="flex h-full w-full items-center justify-center bg-[#01163f]/10 text-4xl font-bold text-[#A88416] dark:bg-gray-800 dark:text-amber-400">
-            {member.name?.trim()?.charAt(0)?.toUpperCase() || "T"}
-        </div>
+        <Image
+            src={member.image}
+            alt={member.name || "TALPLACE team member"}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+        />
     );
 }
 
+
+
+
+// ==========================================
+// ABOUT PAGE
+// ==========================================
+
 export default async function AboutPage() {
     const { profile, team } = await getAboutData();
+
+
 
     const companyName = profile?.companyName || "TALPLACE";
 
@@ -182,12 +209,38 @@ export default async function AboutPage() {
         profile?.description?.trim() ||
         "Finding the right property is an important decision. TALPLACE makes it easier to explore property opportunities, discover places that fit your needs, and take your next step with greater confidence.";
 
-    const featuredTeam = team.filter((member) => member.featured);
-    const otherTeam = team.filter((member) => !member.featured);
+    // Separate the two leadership members from the rest
+    const featuredTeam = team.filter((member) => member.featured).slice(0, 2);
+
+    // Put everyone else in the management section
+    const otherTeam = team.filter((member) => !featuredTeam.includes(member));
+
+    // ======================================
+    // TEAM DISTRIBUTION
+    // Exactly two people at the top.
+    // Remaining members below.
+    // ======================================
+
+    const featuredMembers = team.filter(
+        (member) => member.featured
+    );
+
+    const topLeaders = [
+        ...featuredMembers,
+        ...team.filter((member) => !member.featured),
+    ].slice(0, 2);
+
+    const topLeaderSet = new Set(topLeaders);
+
+
 
     return (
         <main className="overflow-hidden bg-white text-gray-900 transition-colors duration-300 dark:bg-gray-950 dark:text-gray-100">
-            {/* HERO */}
+
+            {/* ==================================
+                HERO
+            ================================== */}
+
             <section className="relative isolate bg-[#111827]">
                 <div className="absolute inset-0 -z-10">
                     <Image
@@ -203,6 +256,7 @@ export default async function AboutPage() {
                 </div>
 
                 <div className="mx-auto grid min-h-[480px] max-w-7xl items-center gap-12 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:px-12 lg:py-28">
+
                     <div className="max-w-2xl">
                         <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white">
                             <House size={16} className="text-[#D6B347]" />
@@ -259,6 +313,7 @@ export default async function AboutPage() {
                                     <p className="font-bold text-gray-900 dark:text-gray-100">
                                         Your property journey
                                     </p>
+
                                     <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                                         Starts with the right connection.
                                     </p>
@@ -269,9 +324,13 @@ export default async function AboutPage() {
                 </div>
             </section>
 
-            {/* WHO WE ARE */}
+            {/* ==================================
+                WHO WE ARE
+            ================================== */}
+
             <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
                 <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
+
                     <div className="group relative">
                         <div className="relative min-h-[340px] overflow-hidden rounded-2xl bg-gray-100 dark:bg-gray-800 sm:min-h-[440px]">
                             <Image
@@ -287,6 +346,7 @@ export default async function AboutPage() {
                             <p className="text-lg font-bold">
                                 People. Places. Possibilities.
                             </p>
+
                             <p className="mt-1 text-sm text-white/90">
                                 The heart of {companyName}.
                             </p>
@@ -322,9 +382,13 @@ export default async function AboutPage() {
                 </div>
             </section>
 
-            {/* MISSION & VISION */}
+            {/* ==================================
+                MISSION & VISION
+            ================================== */}
+
             <section className="bg-gray-50 py-20 transition-colors duration-300 dark:bg-gray-900 sm:py-24">
                 <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+
                     <SectionHeading
                         label="Our Purpose"
                         title="Driven by a Clear Purpose"
@@ -333,7 +397,8 @@ export default async function AboutPage() {
                     />
 
                     <div className="mt-12 grid gap-6 md:grid-cols-2">
-                        <div className="rounded-2xl border border-gray-100 bg-white p-7 shadow-sm transition-colors duration-300 dark:border-gray-700 dark:bg-gray-950 dark:p-10 sm:p-10">
+
+                        <div className="rounded-2xl border border-gray-100 bg-white p-7 shadow-sm transition-colors duration-300 dark:border-gray-700 dark:bg-gray-950 sm:p-10">
                             <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-[#C9A227]/15 text-[#A88416] dark:bg-amber-400/10 dark:text-amber-400">
                                 <Target size={28} />
                             </div>
@@ -370,8 +435,12 @@ export default async function AboutPage() {
                 </div>
             </section>
 
-            {/* VALUES */}
+            {/* ==================================
+                VALUES
+            ================================== */}
+
             <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
+
                 <SectionHeading
                     label="What Matters to Us"
                     title="The Values Behind Every Connection"
@@ -405,111 +474,82 @@ export default async function AboutPage() {
                 </div>
             </section>
 
+
+
             {/* MANAGEMENT TEAM */}
-            <section className="bg-gray-50 py-20 transition-colors duration-300 dark:bg-gray-900 sm:py-24">
-                <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-                    <SectionHeading
-                        label="Meet Our Leaders"
-                        title="The People Behind TALPLACE"
-                        description="Meet the leadership team driving our vision and the professionals working together to make property discovery a better experience."
-                        centered
-                    />
+            <section className="bg-[#f8fafc] px-4 py-20 dark:bg-gray-900 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-7xl">
 
+                    {/* SECTION HEADING */}
+                    <div className="mx-auto mb-12 max-w-2xl text-center">
+                        <SectionLabel>OUR PEOPLE</SectionLabel>
+
+                        <SectionHeading>
+                            Meet the People Behind TALPLACE
+                        </SectionHeading>
+
+                        <p className="mt-4 text-gray-600 dark:text-gray-300">
+                            Meet the leadership and management team working to make
+                            property discovery and transactions easier and more reliable.
+                        </p>
+                    </div>
+
+                    {/* TWO FEATURED LEADERS — CENTERED */}
+                    {/* FIRST TWO MEMBERS — CENTERED AT THE TOP */}
                     {featuredTeam.length > 0 && (
-                        <div className="mx-auto mt-14 grid max-w-5xl gap-8 md:grid-cols-2">
+                        <div className="mx-auto mb-20 flex max-w-5xl flex-wrap justify-center gap-8">
                             {featuredTeam.map((member) => (
-                                <article
+                                <div
                                     key={member.id}
-                                    className="group overflow-hidden rounded-2xl border border-[#C9A227]/30 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-amber-400/20 dark:bg-gray-950 dark:hover:shadow-black/30"
+                                    className="w-full max-w-[380px]"
                                 >
-                                    <div className="relative aspect-[5/4] overflow-hidden bg-gray-200 dark:bg-gray-800 sm:aspect-[5/3.5]">
-                                        <TeamImage member={member} featured />
-
-                                        <div className="absolute left-4 top-4 z-10 rounded-full bg-[#C9A227] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white">
-                                            Leadership
-                                        </div>
-                                    </div>
-
-                                    <div className="p-7 sm:p-8">
-                                        <div className="mb-4 h-1 w-12 rounded-full bg-[#C9A227]" />
-
-                                        <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                                            {member.name}
-                                        </h3>
-
-                                        <p className="mt-2 font-semibold text-[#A88416] dark:text-amber-400">
-                                            {member.role}
-                                        </p>
-
-                                        <p className="mt-4 text-sm leading-7 text-gray-600 dark:text-gray-300 sm:text-base">
-                                            {member.bio}
-                                        </p>
-                                    </div>
-                                </article>
+                                    <TeamMemberCard
+                                        member={member}
+                                        featured={true}
+                                    />
+                                </div>
                             ))}
                         </div>
                     )}
 
+                    {/* REMAINING MANAGEMENT TEAM */}
                     {otherTeam.length > 0 && (
-                        <div className="mt-16">
-                            <div className="mb-8 text-center">
-                                <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                        <>
+                            <div className="mb-10 text-center">
+                                <h3 className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
                                     Our Management Team
                                 </h3>
 
-                                <p className="mt-2 text-gray-500 dark:text-gray-400">
-                                    The people working together to bring the TALPLACE vision to life.
+                                <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                                    The people driving our daily operations and growth.
                                 </p>
                             </div>
 
-                            <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                                 {otherTeam.map((member) => (
-                                    <article
+                                    <TeamMemberCard
                                         key={member.id}
-                                        className="group overflow-hidden rounded-2xl border border-gray-100 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-gray-800 dark:bg-gray-950 dark:hover:shadow-black/20"
-                                    >
-                                        <div className="relative aspect-[4/3] overflow-hidden bg-gray-200 dark:bg-gray-800">
-                                            <TeamImage member={member} />
-                                        </div>
-
-                                        <div className="p-6">
-                                            <div className="mb-3 h-1 w-10 rounded-full bg-[#C9A227]" />
-
-                                            <h4 className="text-lg font-bold text-gray-900 dark:text-gray-100">
-                                                {member.name}
-                                            </h4>
-
-                                            <p className="mt-1 text-sm font-semibold text-[#A88416] dark:text-amber-400">
-                                                {member.role}
-                                            </p>
-
-                                            <p className="mt-3 text-sm leading-7 text-gray-600 dark:text-gray-300">
-                                                {member.bio}
-                                            </p>
-                                        </div>
-                                    </article>
+                                        member={member}
+                                        featured={false}
+                                    />
                                 ))}
                             </div>
-                        </div>
+                        </>
                     )}
 
-                    {team.length === 0 && (
-                        <div className="mt-12 rounded-2xl border border-gray-200 bg-white px-6 py-12 text-center dark:border-gray-800 dark:bg-gray-950">
-                            <Users className="mx-auto mb-4 text-[#C9A227]" size={36} />
-                            <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100">
-                                Our team is growing
-                            </h3>
-                            <p className="mt-2 text-gray-600 dark:text-gray-300">
-                                Our management team information will be available soon.
-                            </p>
-                        </div>
-                    )}
                 </div>
             </section>
 
-            {/* HOW IT WORKS */}
+
+
+            {/* ==================================
+                HOW IT WORKS
+            ================================== */}
+
             <section className="bg-[#111827] py-20 text-white sm:py-24">
+
                 <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+
                     <SectionHeading
                         label="The TALPLACE Experience"
                         title="Your Property Journey, Made Easier"
@@ -519,6 +559,7 @@ export default async function AboutPage() {
                     />
 
                     <div className="mt-14 grid gap-8 md:grid-cols-3">
+
                         {steps.map((step) => {
                             const Icon = step.icon;
 
@@ -528,6 +569,7 @@ export default async function AboutPage() {
                                     className="relative rounded-2xl border border-white/10 bg-white/[0.04] p-7 transition duration-300 hover:border-[#C9A227]/40 hover:bg-white/[0.07] sm:p-8"
                                 >
                                     <div className="flex items-center justify-between">
+
                                         <span className="text-4xl font-bold text-[#D6B347]/40">
                                             {step.number}
                                         </span>
@@ -547,14 +589,21 @@ export default async function AboutPage() {
                                 </div>
                             );
                         })}
+
                     </div>
                 </div>
             </section>
 
-            {/* FINAL CTA */}
+            {/* ==================================
+                FINAL CTA
+            ================================== */}
+
             <section className="bg-white px-5 py-20 transition-colors duration-300 dark:bg-gray-950 sm:px-8 lg:px-12 lg:py-24">
+
                 <div className="mx-auto max-w-7xl overflow-hidden rounded-3xl bg-[#F8F5EB] px-6 py-12 transition-colors duration-300 dark:border dark:border-gray-800 dark:bg-gray-900 sm:px-12 sm:py-16">
+
                     <div className="mx-auto max-w-3xl text-center">
+
                         <SectionLabel>Your Next Chapter</SectionLabel>
 
                         <h2 className="text-3xl font-bold leading-tight tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl lg:text-5xl">
@@ -568,6 +617,7 @@ export default async function AboutPage() {
                         </p>
 
                         <div className="mt-8 flex flex-wrap justify-center gap-4">
+
                             <Link
                                 href="/verified-properties"
                                 className="inline-flex items-center gap-2 rounded-lg bg-[#C9A227] px-6 py-3.5 font-bold text-white transition hover:bg-[#AD871C]"
@@ -582,11 +632,12 @@ export default async function AboutPage() {
                             >
                                 Talk to Our Team
                             </Link>
+
                         </div>
                     </div>
                 </div>
             </section>
+
         </main>
     );
 }
-

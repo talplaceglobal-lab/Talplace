@@ -3,6 +3,8 @@ const express = require("express");
 const { randomUUID } = require("crypto");
 const pool = require("../db/pool.cjs");
 
+const notificationsRouter = require("./notifications.cjs");
+
 const router = express.Router();
 
 let initializationPromise;

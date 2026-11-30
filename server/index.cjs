@@ -1,4 +1,4 @@
-
+﻿
 const path = require("path");
 
 // Load environment variables before importing the database or routes.

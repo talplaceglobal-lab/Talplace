@@ -2,7 +2,8 @@
 import { Poppins } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "./ThemeProvider";
-import { MessageProvider } from "./(website)/messages/MessageContext";
+import { MessageProvider } from "./messages/MessageContext";
+
 
 
 const poppins = Poppins({

@@ -19,6 +19,8 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useMessages } from "./MessageContext";
+import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 
 const tabs = [
   { id: "all", label: "All" },
@@ -42,6 +44,12 @@ export default function MessagesPage() {
   const [showOptions, setShowOptions] = useState(false);
   const [notice, setNotice] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
+
+  const router = useRouter();
+
+const handleGoBack = () => {
+  router.push("/");
+};
 
   const unreadCount = conversations.filter(
     (conversation) =>
@@ -162,9 +170,17 @@ export default function MessagesPage() {
       <div className="flex h-full min-w-0">
         {/* Conversations panel */}
         <section className="flex h-full w-full min-w-0 flex-col border-r border-[#dce5ea] bg-white md:w-[390px] md:shrink-0 xl:w-[440px]">
+         <button
+  onClick={handleGoBack}
+  className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:text-[#01163f]"
+>
+  <ArrowLeft size={18} />
+  Go Back
+</button>
           {/* Header */}
           <header className="shrink-0 border-b border-[#e6edf1] px-4 pb-4 pt-5 sm:px-5 sm:pb-5 sm:pt-6">
             <div className="flex items-start justify-between gap-3">
+              
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h1 className="text-2xl font-bold tracking-tight text-[#01163f] sm:text-3xl">

@@ -235,7 +235,7 @@ export default function BecomeAgentPage() {
       </section>
 
       <section id="application" className="bg-[#F8FAFB] dark:bg-[#071321]">
-        <div className="mx-auto w-full px-6 py-14 sm:px-8 lg:px-12 lg:py-20">
+        <div className="mx-auto w-full px-2 py-14 sm:px-8 lg:px-12 lg:py-20">
           <div className="grid gap-10 lg:grid-cols-[0.7fr_1.3fr] lg:items-start">
             <div className="lg:sticky lg:top-8">
               <span className="text-sm font-bold uppercase tracking-[0.15em] text-[#A88416]">
