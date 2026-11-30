@@ -12,7 +12,8 @@ import {
   X,
   ZoomIn,
 } from "lucide-react";
-import { useMessages } from "@/app/(website)/messages/MessageContext";
+import { useMessages } from "@/app/messages/MessageContext";
+
 
 export default function PersonProfilePage() {
   const params = useParams();
