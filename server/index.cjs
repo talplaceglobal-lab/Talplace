@@ -129,6 +129,12 @@ app.use(
 app.use(express.json({ limit: "20mb" }));
 
 // =====================================================
+app.get("/googlec13447a68772cc37.html", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.type("html").sendFile(
+    path.join(__dirname, "public-verification", "googlec13447a68772cc37.html")
+  );
+});
 // USER SESSION
 // =====================================================
 
