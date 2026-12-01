@@ -1,4 +1,4 @@
-
+﻿
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -550,7 +550,9 @@ export default function AgentProfilePage() {
     : null;
 
   return (
-    <main className="min-h-screen w-full overflow-x-hidden bg-[#f6f8fa] pt-6">
+
+    <main className="min-h-screen w-full overflow-x-hidden bg-[#f6f8fa] pt-6 text-[#172344] transition-colors duration-300 dark:bg-[#071321] dark:text-gray-100">
+      {/* BACK BUTTON */}
       <section className="bg-[#081d4b]">
         <div className="mx-auto max-w-[1600px] px-3 py-5 sm:px-5 lg:px-8">
           <button
@@ -564,6 +566,7 @@ export default function AgentProfilePage() {
         </div>
       </section>
 
+      {/* AGENT HERO */}
       <section className="bg-[#081d4b] pb-10 lg:pb-14">
         <div className="mx-auto max-w-[1600px] px-3 sm:px-5 lg:px-8">
           <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/10">
@@ -574,6 +577,7 @@ export default function AgentProfilePage() {
                   alt={profile.name}
                   className="absolute inset-0 h-full w-full object-cover"
                 />
+
                 {profile.verified && (
                   <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-bold text-[#034361] shadow">
                     <BadgeCheck size={16} />
@@ -602,6 +606,7 @@ export default function AgentProfilePage() {
                     <MapPin size={16} />
                     {profile.location}
                   </span>
+
                   {profile.verified && (
                     <Image
                       src="/verify1.png"
@@ -646,7 +651,7 @@ export default function AgentProfilePage() {
                   {profile.phone && (
                     <a
                       href={`tel:${profile.phone}`}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-[#081d4b] hover:bg-slate-100"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-[#081d4b] transition hover:bg-slate-100"
                     >
                       <Phone size={18} />
                       Call Agent
@@ -668,50 +673,62 @@ export default function AgentProfilePage() {
         </div>
       </section>
 
-      <section className="py-8 sm:py-12">
+      {/* MAIN CONTENT */}
+      <section className="py-8 transition-colors duration-300 dark:bg-[#071321] sm:py-12">
         <div className="mx-auto grid max-w-[1600px] gap-6 px-3 sm:px-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-8">
+
           <div className="min-w-0 space-y-6">
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-[#034361]">
+
+            {/* ABOUT AGENT */}
+            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-colors duration-300 dark:border-gray-800 dark:bg-[#102033] sm:p-8">
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-[#034361] dark:text-[#E5C45C]">
                 About the Agent
               </p>
-              <h2 className="mt-2 text-2xl font-black text-[#172344] sm:text-3xl">
+
+              <h2 className="mt-2 text-2xl font-black text-[#172344] dark:text-white sm:text-3xl">
                 Get to know {profile.name.split(" ")[0]}
               </h2>
-              <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-600 sm:text-base sm:leading-8">
+
+              <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-600 dark:text-gray-300 sm:text-base sm:leading-8">
                 {profile.about}
               </p>
             </section>
 
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+            {/* PROPERTY LISTINGS */}
+            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-colors duration-300 dark:border-gray-800 dark:bg-[#102033] sm:p-8">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
-                  <p className="text-xs font-black uppercase tracking-[0.18em] text-[#034361]">
+                  <p className="text-xs font-black uppercase tracking-[0.18em] text-[#034361] dark:text-[#E5C45C]">
                     Property Listings
                   </p>
-                  <h2 className="mt-2 text-2xl font-black text-[#172344] sm:text-3xl">
+
+                  <h2 className="mt-2 text-2xl font-black text-[#172344] dark:text-white sm:text-3xl">
                     Properties by {profile.name.split(" ")[0]}
                   </h2>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">
+
+                  <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-gray-400">
                     Browse this agent&apos;s currently published properties.
                   </p>
                 </div>
-                <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#EFF8F3] px-4 py-2 text-sm font-bold text-[#034361]">
+
+                <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#EFF8F3] px-4 py-2 text-sm font-bold text-[#034361] dark:bg-[#C9A227]/15 dark:text-[#E5C45C]">
                   <Building2 size={16} />
                   {properties.length} listings
                 </span>
               </div>
 
               {properties.length === 0 ? (
-                <div className="mt-6 rounded-2xl bg-slate-50 px-5 py-10 text-center">
+                <div className="mt-6 rounded-2xl bg-slate-50 px-5 py-10 text-center dark:bg-[#0b1929]">
                   <Building2
                     size={32}
-                    className="mx-auto text-slate-300"
+                    className="mx-auto text-slate-300 dark:text-gray-600"
                   />
-                  <h3 className="mt-3 font-bold text-[#172344]">
+
+                  <h3 className="mt-3 font-bold text-[#172344] dark:text-white">
                     No published properties yet
                   </h3>
-                  <p className="mt-2 text-sm text-slate-500">
+
+                  <p className="mt-2 text-sm text-slate-500 dark:text-gray-400">
                     This agent currently has no published listings.
                   </p>
                 </div>
@@ -727,30 +744,35 @@ export default function AgentProfilePage() {
               )}
             </section>
 
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+            {/* REVIEWS */}
+            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-colors duration-300 dark:border-gray-800 dark:bg-[#102033] sm:p-8">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
-                  <p className="text-xs font-black uppercase tracking-[0.18em] text-[#034361]">
+                  <p className="text-xs font-black uppercase tracking-[0.18em] text-[#034361] dark:text-[#E5C45C]">
                     Client feedback
                   </p>
-                  <h2 className="mt-2 text-2xl font-black text-[#172344] sm:text-3xl">
+
+                  <h2 className="mt-2 text-2xl font-black text-[#172344] dark:text-white sm:text-3xl">
                     Reviews of {profile.name.split(" ")[0]}
                   </h2>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">
+
+                  <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-gray-400">
                     Read feedback from people who have reviewed this agent.
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-slate-50 px-5 py-4">
+                <div className="rounded-2xl bg-slate-50 px-5 py-4 dark:bg-[#0b1929]">
                   <div className="flex items-center gap-2">
                     <StarRating rating={Number(profile.rating || 0)} size={20} />
-                    <span className="text-xl font-black text-[#172344]">
-{Number(profile.reviewsCount ?? reviews.length) > 0
-  ? Number(profile.rating || 0).toFixed(1)
-  : "-"}
+
+                    <span className="text-xl font-black text-[#172344] dark:text-white">
+                      {Number(profile.reviewsCount ?? reviews.length) > 0
+                        ? Number(profile.rating || 0).toFixed(1)
+                        : "-"}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs font-medium text-slate-500">
+
+                  <p className="mt-1 text-xs font-medium text-slate-500 dark:text-gray-400">
                     {Number(profile.reviewsCount ?? reviews.length)} approved reviews
                   </p>
                 </div>
@@ -758,16 +780,21 @@ export default function AgentProfilePage() {
 
               <div className="mt-6 space-y-4">
                 {reviewsLoading ? (
-                  <div className="rounded-2xl bg-slate-50 px-5 py-8 text-center text-sm text-slate-500">
+                  <div className="rounded-2xl bg-slate-50 px-5 py-8 text-center text-sm text-slate-500 dark:bg-[#0b1929] dark:text-gray-400">
                     Loading reviews...
                   </div>
                 ) : reviews.length === 0 ? (
-                  <div className="rounded-2xl bg-slate-50 px-5 py-8 text-center">
-                    <MessageCircle className="mx-auto text-slate-300" size={30} />
-                    <p className="mt-3 font-bold text-[#172344]">
+                  <div className="rounded-2xl bg-slate-50 px-5 py-8 text-center dark:bg-[#0b1929]">
+                    <MessageCircle
+                      className="mx-auto text-slate-300 dark:text-gray-600"
+                      size={30}
+                    />
+
+                    <p className="mt-3 font-bold text-[#172344] dark:text-white">
                       No approved reviews yet
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
+
+                    <p className="mt-1 text-sm text-slate-500 dark:text-gray-400">
                       Be the first to share your experience with this agent.
                     </p>
                   </div>
@@ -775,22 +802,28 @@ export default function AgentProfilePage() {
                   reviews.map((review) => (
                     <article
                       key={review.id}
-                      className="rounded-2xl border border-slate-200 p-4 sm:p-5"
+                      className="rounded-2xl border border-slate-200 p-4 transition-colors dark:border-gray-700 dark:bg-[#0b1929] sm:p-5"
                     >
                       <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                         <div>
-                          <p className="font-bold text-[#172344]">
+                          <p className="font-bold text-[#172344] dark:text-white">
                             {review.customerName || "TALPLACE User"}
                           </p>
-                          <p className="mt-1 text-xs text-slate-500">
+
+                          <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">
                             {review.createdAt
                               ? new Date(review.createdAt).toLocaleDateString()
                               : ""}
                           </p>
                         </div>
-                        <StarRating rating={Number(review.rating || 0)} size={16} />
+
+                        <StarRating
+                          rating={Number(review.rating || 0)}
+                          size={16}
+                        />
                       </div>
-                      <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-600">
+
+                      <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-600 dark:text-gray-300">
                         {review.comment}
                       </p>
                     </article>
@@ -798,24 +831,27 @@ export default function AgentProfilePage() {
                 )}
               </div>
 
-              <div className="mt-8 border-t border-slate-200 pt-6">
-                <h3 className="text-lg font-black text-[#172344]">
+              {/* WRITE REVIEW */}
+              <div className="mt-8 border-t border-slate-200 pt-6 dark:border-gray-700">
+                <h3 className="text-lg font-black text-[#172344] dark:text-white">
                   Write a review of this agent
                 </h3>
-                <p className="mt-1 text-sm leading-6 text-slate-500">
+
+                <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-gray-400">
                   Share an honest account of your experience. Reviews are checked
                   before they appear publicly.
                 </p>
 
                 {authLoading ? (
-                  <p className="mt-4 text-sm text-slate-500">
+                  <p className="mt-4 text-sm text-slate-500 dark:text-gray-400">
                     Checking your sign-in status...
                   </p>
                 ) : !currentUser ? (
-                  <div className="mt-4 rounded-2xl bg-slate-50 p-5">
-                    <p className="text-sm text-slate-600">
+                  <div className="mt-4 rounded-2xl bg-slate-50 p-5 dark:bg-[#0b1929]">
+                    <p className="text-sm text-slate-600 dark:text-gray-300">
                       You need to sign in to rate and review this agent.
                     </p>
+
                     <button
                       type="button"
                       onClick={() =>
@@ -823,7 +859,7 @@ export default function AgentProfilePage() {
                           `/login?next=${encodeURIComponent(`/agent/${id}`)}`
                         )
                       }
-                      className="mt-4 rounded-xl bg-[#081d4b] px-5 py-3 text-sm font-bold text-white hover:bg-[#034361]"
+                      className="mt-4 rounded-xl bg-[#081d4b] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#034361]"
                     >
                       Sign in to write a review
                     </button>
@@ -831,9 +867,10 @@ export default function AgentProfilePage() {
                 ) : (
                   <form onSubmit={handleSubmitReview} className="mt-5 space-y-4">
                     <div>
-                      <p className="mb-2 text-sm font-bold text-[#172344]">
+                      <p className="mb-2 text-sm font-bold text-[#172344] dark:text-gray-200">
                         Your rating
                       </p>
+
                       <div className="flex items-center gap-1">
                         {[1, 2, 3, 4, 5].map((value) => (
                           <button
@@ -849,12 +886,13 @@ export default function AgentProfilePage() {
                               className={
                                 value <= reviewRating
                                   ? "fill-amber-400 text-amber-400"
-                                  : "text-slate-300"
+                                  : "text-slate-300 dark:text-gray-600"
                               }
                             />
                           </button>
                         ))}
-                        <span className="ml-2 text-sm text-slate-500">
+
+                        <span className="ml-2 text-sm text-slate-500 dark:text-gray-400">
                           {reviewRating > 0
                             ? `${reviewRating} out of 5`
                             : "Select a rating"}
@@ -865,10 +903,11 @@ export default function AgentProfilePage() {
                     <div>
                       <label
                         htmlFor="agent-review-comment"
-                        className="mb-2 block text-sm font-bold text-[#172344]"
+                        className="mb-2 block text-sm font-bold text-[#172344] dark:text-gray-200"
                       >
                         Your review
                       </label>
+
                       <textarea
                         id="agent-review-comment"
                         value={reviewComment}
@@ -877,21 +916,28 @@ export default function AgentProfilePage() {
                         rows={5}
                         maxLength={2000}
                         required
-                        className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#172344] outline-none focus:border-[#034361] focus:bg-white"
+                        className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#172344] outline-none transition-colors placeholder:text-slate-400 focus:border-[#034361] focus:bg-white dark:border-gray-700 dark:bg-[#0b1929] dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-[#C9A227] dark:focus:bg-[#102033]"
                       />
-                      <p className="mt-1 text-right text-xs text-slate-400">
+
+                      <p className="mt-1 text-right text-xs text-slate-400 dark:text-gray-500">
                         {reviewComment.length}/2000 characters
                       </p>
                     </div>
 
                     {reviewError && (
-                      <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+                      <p
+                        role="alert"
+                        className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300"
+                      >
                         {reviewError}
                       </p>
                     )}
 
                     {reviewMessage && (
-                      <p role="status" className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700">
+                      <p
+                        role="status"
+                        className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700 dark:bg-green-950/40 dark:text-green-300"
+                      >
                         {reviewMessage}
                       </p>
                     )}
@@ -903,7 +949,7 @@ export default function AgentProfilePage() {
                         reviewRating < 1 ||
                         !reviewComment.trim()
                       }
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#081d4b] px-5 py-3.5 font-bold text-white hover:bg-[#034361] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#081d4b] px-5 py-3.5 font-bold text-white transition hover:bg-[#034361] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                     >
                       <Send size={17} />
                       {reviewSubmitting ? "Submitting..." : "Submit review"}
@@ -912,11 +958,14 @@ export default function AgentProfilePage() {
                 )}
               </div>
             </section>
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-[#034361]">
+
+            {/* TRUST AND TRANSPARENCY */}
+            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-colors duration-300 dark:border-gray-800 dark:bg-[#102033] sm:p-8">
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-[#034361] dark:text-[#E5C45C]">
                 Trust and Transparency
               </p>
-              <h2 className="mt-2 text-2xl font-black text-[#172344]">
+
+              <h2 className="mt-2 text-2xl font-black text-[#172344] dark:text-white">
                 Agent information
               </h2>
 
@@ -926,16 +975,19 @@ export default function AgentProfilePage() {
                   label="Verification"
                   value={profile.verified ? "Verified agent" : "Not verified"}
                 />
+
                 <InfoCard
                   icon={Building2}
                   label="Published listings"
                   value={`${properties.length} properties`}
                 />
+
                 <InfoCard
                   icon={CalendarDays}
                   label="Joined TALPLACE"
                   value={joinedDate || "Not available"}
                 />
+
                 <InfoCard
                   icon={Users}
                   label="Client reviews"
@@ -945,12 +997,14 @@ export default function AgentProfilePage() {
             </section>
           </div>
 
+          {/* CONTACT SIDEBAR */}
           <aside className="min-w-0 space-y-6">
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:sticky lg:top-6">
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-[#034361]">
+            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-colors duration-300 dark:border-gray-800 dark:bg-[#102033] sm:p-6 lg:sticky lg:top-6">
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-[#034361] dark:text-[#E5C45C]">
                 Contact
               </p>
-              <h2 className="mt-2 text-2xl font-black text-[#172344]">
+
+              <h2 className="mt-2 text-2xl font-black text-[#172344] dark:text-white">
                 Get in touch
               </h2>
 
@@ -982,7 +1036,7 @@ export default function AgentProfilePage() {
                 {profile.phone && (
                   <a
                     href={`tel:${profile.phone}`}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-[#C9A227] px-4 py-3.5 font-bold text-[#081d4b] hover:bg-[#E0B52F]"
+                    className="flex items-center justify-center gap-2 rounded-xl bg-[#C9A227] px-4 py-3.5 font-bold text-[#081d4b] transition hover:bg-[#E0B52F]"
                   >
                     <Phone size={17} />
                     Call Agent
@@ -992,7 +1046,7 @@ export default function AgentProfilePage() {
                 {profile.email && (
                   <a
                     href={`mailto:${profile.email}`}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-[#081d4b] px-4 py-3.5 font-bold text-white hover:bg-[#034361]"
+                    className="flex items-center justify-center gap-2 rounded-xl bg-[#081d4b] px-4 py-3.5 font-bold text-white transition hover:bg-[#034361]"
                   >
                     <Mail size={17} />
                     Send Email
@@ -1002,7 +1056,7 @@ export default function AgentProfilePage() {
                 <button
                   type="button"
                   onClick={() => setMessageModalOpen(true)}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3.5 font-bold text-[#172344] hover:bg-slate-50"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3.5 font-bold text-[#172344] transition-colors hover:bg-slate-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
                 >
                   <MessageCircle size={17} />
                   Message Agent
@@ -1013,6 +1067,7 @@ export default function AgentProfilePage() {
         </div>
       </section>
 
+      {/* MESSAGE MODAL */}
       {messageModalOpen && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm sm:p-5"
@@ -1022,7 +1077,7 @@ export default function AgentProfilePage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="agent-message-title"
-            className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl"
+            className="w-full max-w-md overflow-hidden rounded-3xl border border-transparent bg-white shadow-2xl dark:border-gray-700 dark:bg-[#102033]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between bg-[#081d4b] p-5 text-white">
@@ -1033,10 +1088,12 @@ export default function AgentProfilePage() {
                 >
                   Contact {profile.name}
                 </h3>
+
                 <p className="mt-1 text-xs text-white/60">
                   Choose an available contact method.
                 </p>
               </div>
+
               <button
                 type="button"
                 onClick={() => setMessageModalOpen(false)}
@@ -1051,7 +1108,7 @@ export default function AgentProfilePage() {
               {profile.phone && (
                 <a
                   href={`tel:${profile.phone}`}
-                  className="flex items-center gap-3 rounded-xl bg-[#EFF8F3] p-4 font-bold text-[#034361]"
+                  className="flex items-center gap-3 rounded-xl bg-[#EFF8F3] p-4 font-bold text-[#034361] dark:bg-[#C9A227]/10 dark:text-[#E5C45C]"
                 >
                   <Phone size={19} />
                   Call {profile.name.split(" ")[0]}
@@ -1061,7 +1118,7 @@ export default function AgentProfilePage() {
               {profile.email && (
                 <a
                   href={`mailto:${profile.email}`}
-                  className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 font-bold text-[#172344]"
+                  className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 font-bold text-[#172344] dark:bg-[#0b1929] dark:text-gray-200"
                 >
                   <Mail size={19} />
                   Send an email
@@ -1071,26 +1128,29 @@ export default function AgentProfilePage() {
               <form onSubmit={handleSendMessage} className="space-y-3">
                 <label
                   htmlFor="agent-message"
-                  className="block text-sm font-bold text-[#172344]"
+                  className="block text-sm font-bold text-[#172344] dark:text-gray-200"
                 >
                   Draft a message
                 </label>
+
                 <textarea
                   id="agent-message"
                   value={messageText}
                   onChange={(event) => setMessageText(event.target.value)}
                   placeholder="I'm interested in your property listings..."
                   rows={4}
-                  className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#172344] outline-none focus:border-[#034361] focus:bg-white"
+                  className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#172344] outline-none transition-colors placeholder:text-slate-400 focus:border-[#034361] focus:bg-white dark:border-gray-700 dark:bg-[#0b1929] dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-[#C9A227] dark:focus:bg-[#102033]"
                 />
-                <p className="text-xs leading-5 text-slate-500">
+
+                <p className="text-xs leading-5 text-slate-500 dark:text-gray-400">
                   Sending and saving messages requires the TALPLACE messaging
                   API. This draft will take you to your messages page.
                 </p>
+
                 <button
                   type="submit"
                   disabled={!messageText.trim()}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#081d4b] px-4 py-3.5 font-bold text-white hover:bg-[#034361] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#081d4b] px-4 py-3.5 font-bold text-white transition hover:bg-[#034361] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Send size={17} />
                   Continue to Messages
@@ -1101,5 +1161,5 @@ export default function AgentProfilePage() {
         </div>
       )}
     </main>
-  );
+  )
 }

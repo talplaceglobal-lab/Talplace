@@ -315,30 +315,30 @@ const locationOptions = [
 
 // Minimum price suggestions
 const minPriceOptions = [
-  { label: "Any minimum price", value: "" },
-  { label: "₦100,000", value: "100000" },
-  { label: "₦250,000", value: "250000" },
-  { label: "₦500,000", value: "500000" },
-  { label: "₦1,000,000", value: "1000000" },
-  { label: "₦2,000,000", value: "2000000" },
-  { label: "₦5,000,000", value: "5000000" },
-  { label: "₦10,000,000", value: "10000000" },
-  { label: "₦20,000,000", value: "20000000" },
-  { label: "₦50,000,000", value: "50000000" },
+    { label: "Any minimum price", value: "" },
+    { label: "₦100,000", value: "100000" },
+    { label: "₦250,000", value: "250000" },
+    { label: "₦500,000", value: "500000" },
+    { label: "₦1,000,000", value: "1000000" },
+    { label: "₦2,000,000", value: "2000000" },
+    { label: "₦5,000,000", value: "5000000" },
+    { label: "₦10,000,000", value: "10000000" },
+    { label: "₦20,000,000", value: "20000000" },
+    { label: "₦50,000,000", value: "50000000" },
 ];
 
 // Maximum price suggestions
 const maxPriceOptions = [
-  { label: "Any maximum price", value: "" },
-  { label: "₦500,000", value: "500000" },
-  { label: "₦1,000,000", value: "1000000" },
-  { label: "₦2,000,000", value: "2000000" },
-  { label: "₦5,000,000", value: "5000000" },
-  { label: "₦10,000,000", value: "10000000" },
-  { label: "₦20,000,000", value: "20000000" },
-  { label: "₦50,000,000", value: "50000000" },
-  { label: "₦100,000,000", value: "100000000" },
-  { label: "₦500,000,000", value: "500000000" },
+    { label: "Any maximum price", value: "" },
+    { label: "₦500,000", value: "500000" },
+    { label: "₦1,000,000", value: "1000000" },
+    { label: "₦2,000,000", value: "2000000" },
+    { label: "₦5,000,000", value: "5000000" },
+    { label: "₦10,000,000", value: "10000000" },
+    { label: "₦20,000,000", value: "20000000" },
+    { label: "₦50,000,000", value: "50000000" },
+    { label: "₦100,000,000", value: "100000000" },
+    { label: "₦500,000,000", value: "500000000" },
 ];
 
 // Reusable searchable and editable dropdown
@@ -597,25 +597,32 @@ function PropertySearch({
         onSearch?.(params);
     };
 
+
     return (
-       <form
-    onSubmit={handleSearch}
-    className="
-        relative z-[50] isolate w-full
-        overflow-visible
-        rounded-2xl border border-gray-100
-        bg-white p-3
-        shadow-[0_8px_30px_rgba(0,0,0,0.12)]
-        sm:p-5 lg:p-6 lg:mb-12
-    "
->
+        <form
+            onSubmit={handleSearch}
+            className="
+            relative z-[50] isolate w-full
+            overflow-visible rounded-2xl
+            border border-gray-100 bg-white p-3
+            shadow-[0_8px_30px_rgba(0,0,0,0.12)]
+            transition-colors duration-300
+            dark:border-gray-700 dark:bg-[#131e30]
+            dark:shadow-[0_8px_30px_rgba(0,0,0,0.35)]
+            sm:p-5 lg:mb-12 lg:p-6
+        "
+        >
             {/* ================= LISTING TYPE TABS ================= */}
-            <div className="
+            <div
+                className="
                 flex w-full items-center justify-between
                 gap-1 rounded-xl border border-gray-100
                 bg-gray-50 p-1
+                transition-colors
+                dark:border-gray-700 dark:bg-[#0b1220]
                 sm:w-fit sm:gap-2
-            ">
+            "
+            >
                 {listingTypes.map((type) => (
                     <button
                         key={type.value}
@@ -623,15 +630,15 @@ function PropertySearch({
                         onClick={() => setListingType(type.value)}
                         aria-pressed={listingType === type.value}
                         className={`
-                            flex-1 whitespace-nowrap rounded-lg
-                            px-2 py-2.5 text-[11px]
-                            font-bold transition-all duration-200
-                            sm:flex-none sm:px-5 sm:text-sm
-                            ${listingType === type.value
-                                ? "bg-gray-700 text-white shadow-sm ring-1 ring-gray-100"
-                                : "text-gray-500 hover:text-gray-500"
+                        flex-1 whitespace-nowrap rounded-lg
+                        px-2 py-2.5 text-[11px]
+                        font-bold transition-all duration-200
+                        sm:flex-none sm:px-5 sm:text-sm
+                        ${listingType === type.value
+                                ? "bg-gray-700 text-white shadow-sm ring-1 ring-gray-100 dark:bg-[#C9A227] dark:text-[#01163F] dark:ring-[#C9A227]/30"
+                                : "text-gray-500 hover:bg-white hover:text-[#01163F] dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
                             }
-                        `}
+                    `}
                     >
                         {type.label}
                     </button>
@@ -640,17 +647,22 @@ function PropertySearch({
 
             {/* ================= DESKTOP HEADING ================= */}
             <div className="mt-5 hidden lg:block">
-                <p className="
+                <p
+                    className="
                     text-xs font-bold uppercase
                     tracking-[0.16em] text-gray-400
-                ">
+                    dark:text-gray-500
+                "
+                >
                     Find your place
                 </p>
 
-                <h3 className="
+                <h3
+                    className="
                     mt-1 text-xl font-extrabold
-                    text-[#01163F]
-                ">
+                    text-[#01163F] dark:text-white
+                "
+                >
                     Search Properties
                 </h3>
             </div>
@@ -658,8 +670,8 @@ function PropertySearch({
             {/* ================= SEARCH FIELDS ================= */}
             <div className="mt-3 sm:mt-5 lg:mt-5">
 
-                {/* Location */}
-                <div className="min-w-0 lg:hidden mb-2">
+                {/* Mobile Location */}
+                <div className="mb-2 min-w-0 lg:hidden">
                     <SearchableSelect
                         label="Location"
                         value={filters.location}
@@ -673,10 +685,7 @@ function PropertySearch({
                 </div>
 
                 {/* Desktop fields */}
-                <div className="
-                    hidden lg:grid
-                    lg:grid-cols-5 lg:gap-3
-                ">
+                <div className="hidden lg:grid lg:grid-cols-5 lg:gap-3">
                     <SearchableSelect
                         label="Location"
                         value={filters.location}
@@ -753,10 +762,12 @@ function PropertySearch({
                     </div>
 
                     {/* Property type, bedrooms and other filters */}
-                    <div className="
+                    <div
+                        className="
                         grid grid-cols-2 gap-2
                         sm:grid-cols-3
-                    ">
+                    "
+                    >
                         {searchFields.map((field) => (
                             <SearchableSelect
                                 key={field.key}
@@ -774,15 +785,16 @@ function PropertySearch({
             </div>
 
             {/* ================= SEARCH BUTTON ================= */}
-            <div className="
+            <div
+                className="
                 mt-3 border-t border-gray-100
-                pt-3 sm:mt-4 sm:pt-4
-            ">
-                {/* Desktop clear filters */}
-                <div className="
-                    hidden items-center justify-between
-                    lg:flex
-                ">
+                pt-3 transition-colors
+                dark:border-gray-700
+                sm:mt-4 sm:pt-4
+            "
+            >
+                {/* Desktop actions */}
+                <div className="hidden items-center justify-between lg:flex">
                     <button
                         type="button"
                         onClick={() => {
@@ -790,10 +802,12 @@ function PropertySearch({
                             setListingType("rent");
                         }}
                         className="
-                            inline-flex items-center gap-2
-                            text-sm font-semibold text-gray-500
-                            transition hover:text-[#01163F]
-                        "
+                        inline-flex items-center gap-2
+                        text-sm font-semibold text-gray-500
+                        transition hover:text-[#01163F]
+                        dark:text-gray-400
+                        dark:hover:text-[#E5C45B]
+                    "
                     >
                         <SlidersHorizontal size={15} />
                         Clear filters
@@ -803,14 +817,17 @@ function PropertySearch({
                         type="submit"
                         disabled={loading}
                         className="
-                            inline-flex h-12 min-w-[190px]
-                            items-center justify-center gap-2
-                            rounded-xl bg-[#0D4169] px-7
-                            text-sm font-extrabold text-white
-                            transition hover:bg-[#1362A1]
-                            disabled:cursor-not-allowed
-                            disabled:opacity-60
-                        "
+                        inline-flex h-12 min-w-[190px]
+                        items-center justify-center gap-2
+                        rounded-xl bg-[#0D4169] px-7
+                        text-sm font-extrabold text-white
+                        transition hover:bg-[#1362A1]
+                        dark:bg-[#C9A227]
+                        dark:text-[#01163F]
+                        dark:hover:bg-[#E5C45B]
+                        disabled:cursor-not-allowed
+                        disabled:opacity-60
+                    "
                     >
                         <Search size={17} />
                         {loading ? "Searching..." : "Search Property"}
@@ -823,24 +840,28 @@ function PropertySearch({
                     type="submit"
                     disabled={loading}
                     className="
-                        flex h-11 w-full items-center
-                        justify-center gap-2 rounded-lg
-                        bg-[#0D4169] px-4
-                        text-xs font-extrabold text-white
-                        shadow-sm transition
-                        hover:bg-[#1362A1]
-                        disabled:cursor-not-allowed
-                        disabled:opacity-60
-                        lg:hidden
-                    "
+                    flex h-11 w-full items-center
+                    justify-center gap-2 rounded-lg
+                    bg-[#0D4169] px-4
+                    text-xs font-extrabold text-white
+                    shadow-sm transition hover:bg-[#1362A1]
+                    dark:bg-[#C9A227]
+                    dark:text-[#01163F]
+                    dark:hover:bg-[#E5C45B]
+                    disabled:cursor-not-allowed
+                    disabled:opacity-60
+                    lg:hidden
+                "
                 >
                     {loading ? (
                         <>
-                            <span className="
+                            <span
+                                className="
                                 h-4 w-4 animate-spin rounded-full
                                 border-2 border-white/30
                                 border-t-white
-                            " />
+                            "
+                            />
                             Searching...
                         </>
                     ) : (
@@ -859,17 +880,21 @@ function PropertySearch({
                         setListingType("rent");
                     }}
                     className="
-                        mt-2 w-full text-center
-                        text-[11px] font-semibold
-                        text-gray-400 transition
-                        hover:text-[#168447] lg:hidden
-                    "
+                    mt-2 w-full text-center
+                    text-[11px] font-semibold
+                    text-gray-400 transition
+                    hover:text-[#168447]
+                    dark:text-gray-500
+                    dark:hover:text-[#E5C45B]
+                    lg:hidden
+                "
                 >
                     Clear filters
                 </button>
             </div>
         </form>
     );
+
 }
 
 
@@ -1237,19 +1262,20 @@ function PropertyCategories({
                 .replace(/_/g, "-"),
         }).toString()}`;
 
+
     return (
         <section className="
-            mx-auto mt-5 w-full max-w-[1600px]
-            px-3 sm:mt-10 sm:px-6 lg:px-10
-        ">
+        mx-auto mt-5 w-full max-w-[1600px]
+        px-3 sm:mt-10 sm:px-6 lg:px-10
+    ">
 
             {/* ================= MOBILE CATEGORY DESIGN ================= */}
             <div className="sm:hidden">
 
                 {/* Mobile heading */}
-                <div className="mb-4 mt-15 md:mt-1 flex items-center justify-between gap-3">
+                <div className="mb-4 mt-15 flex items-center justify-between gap-3 md:mt-1">
 
-                    <h2 className="text-base font-extrabold tracking-tight text-[#172033]">
+                    <h2 className="text-base font-extrabold tracking-tight text-[#172033] dark:text-white">
                         {hasSearched
                             ? "Browse Matching Categories"
                             : "Browse by Category"}
@@ -1258,10 +1284,12 @@ function PropertyCategories({
                     <Link
                         href="/properties"
                         className="
-                            shrink-0 text-xs font-bold
-                            text-black transition
-                            hover:text-[#086334]
-                        "
+                        shrink-0 text-xs font-bold
+                        text-black transition
+                        hover:text-[#086334]
+                        dark:text-[#E5C45B]
+                        dark:hover:text-[#F5D778]
+                    "
                     >
                         See all
                     </Link>
@@ -1269,54 +1297,55 @@ function PropertyCategories({
 
                 {/* Loading */}
                 {loading ? (
-                    <div className="
-                        flex gap-4 overflow-hidden
-                    ">
+                    <div className="flex gap-4 overflow-hidden">
                         {[1, 2, 3, 4, 5].map((item) => (
                             <div
                                 key={item}
                                 className="flex w-[76px] shrink-0 flex-col items-center gap-2"
                             >
                                 <div className="
-                                    h-[58px] w-[58px]
-                                    animate-pulse rounded-xl
-                                    bg-gray-100
-                                " />
+                                h-[58px] w-[58px]
+                                animate-pulse rounded-xl
+                                bg-gray-100 dark:bg-gray-800
+                            " />
 
                                 <div className="
-                                    h-3 w-14 animate-pulse
-                                    rounded bg-gray-100
-                                " />
+                                h-3 w-14 animate-pulse
+                                rounded bg-gray-100 dark:bg-gray-800
+                            " />
                             </div>
                         ))}
                     </div>
                 ) : error ? (
                     <div className="
-                        rounded-xl border border-red-100
-                        bg-red-50 p-4 text-xs text-red-600
-                    ">
+                    rounded-xl border border-red-100
+                    bg-red-50 p-4 text-xs text-red-600
+                    dark:border-red-900/50
+                    dark:bg-red-950/30 dark:text-red-300
+                ">
                         {error}
                     </div>
                 ) : hasSearched && categories.length === 0 ? (
                     <div className="
-                        rounded-xl border border-gray-100
-                        bg-gray-50 p-5 text-center
-                    ">
-                        <p className="text-sm font-bold text-[#01163F]">
+                    rounded-xl border border-gray-100
+                    bg-gray-50 p-5 text-center
+                    dark:border-gray-800 dark:bg-[#131e30]
+                ">
+                        <p className="text-sm font-bold text-[#01163F] dark:text-white">
                             No matching categories found
                         </p>
 
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                             Try another location or adjust your filters.
                         </p>
                     </div>
                 ) : (
                     <div className="
-                        -mx-3 overflow-x-auto px-3
-                        pb-2
-                        [scrollbar-width:none]
-                        [&::-webkit-scrollbar]:hidden
-                    ">
+                    -mx-3 overflow-x-auto px-3
+                    pb-2
+                    [scrollbar-width:none]
+                    [&::-webkit-scrollbar]:hidden
+                ">
                         <div className="flex w-max gap-4">
 
                             {categories.map((category, index) => {
@@ -1337,16 +1366,16 @@ function PropertyCategories({
                                             isSelected ? "page" : undefined
                                         }
                                         className="
-                                            group flex w-[76px] shrink-0
-                                            flex-col items-center
-                                            text-center
-                                        "
+                                        group flex w-[76px] shrink-0
+                                        flex-col items-center
+                                        text-center
+                                    "
                                     >
                                         {/* Icon container */}
                                         <div
                                             className={`flex h-12 w-12 items-center justify-center rounded-xl transition-all duration-300 ${isSelected
-                                                    ? "bg-[#0866FF] text-white"
-                                                    : "bg-blue-50 text-gray-400 group-hover:bg-[#0866FF] group-hover:text-white"
+                                                    ? "bg-[#0866FF] text-white shadow-md shadow-blue-500/20"
+                                                    : "bg-blue-50 text-gray-400 group-hover:bg-[#0866FF] group-hover:text-white dark:bg-[#1b2b43] dark:text-gray-300 dark:group-hover:bg-[#0866FF] dark:group-hover:text-white"
                                                 }`}
                                         >
                                             <CategoryIcon
@@ -1354,16 +1383,17 @@ function PropertyCategories({
                                                 strokeWidth={1.8}
                                             />
                                         </div>
+
                                         {/* Category title */}
                                         <span className={`
-                                            mt-2 w-full
-                                            text-[11px] font-semibold
-                                            leading-[15px]
-                                            ${isSelected
-                                                ? "text-[#168447]"
-                                                : "text-[#303846]"
+                                        mt-2 w-full
+                                        text-[11px] font-semibold
+                                        leading-[15px]
+                                        ${isSelected
+                                                ? "text-[#168447] dark:text-[#E5C45B]"
+                                                : "text-[#303846] dark:text-gray-300"
                                             }
-                                        `}>
+                                    `}>
                                             {category.title}
                                         </span>
                                     </Link>
@@ -1387,24 +1417,25 @@ function PropertyCategories({
                             <span className="h-px w-7 bg-[#B58F1E]" />
 
                             <p className="
-                                text-[10px] font-semibold
-                                uppercase tracking-[0.22em]
-                                text-[#B58F1E] sm:text-xs
-                            ">
+                            text-[10px] font-semibold
+                            uppercase tracking-[0.22em]
+                            text-[#B58F1E] sm:text-xs
+                        ">
                                 Explore by category
                             </p>
                         </div>
 
                         <h2 className="
-                            text-xl font-bold tracking-tight
-                            text-[#01163F] sm:text-2xl lg:text-3xl
-                        ">
+                        text-xl font-bold tracking-tight
+                        text-[#01163F] sm:text-2xl lg:text-3xl
+                        dark:text-white
+                    ">
                             {hasSearched
                                 ? `Properties ${location ? `in ${location}` : "Available"}`
                                 : "Explore Property Categories"}
                         </h2>
 
-                        <p className="mt-1 text-xs text-gray-500 sm:text-sm">
+                        <p className="mt-1 text-xs text-gray-500 sm:text-sm dark:text-gray-400">
                             {hasSearched
                                 ? "Choose a property category to explore matching listings."
                                 : "Discover different property types available on TalPlace."}
@@ -1419,13 +1450,18 @@ function PropertyCategories({
                             onClick={previous}
                             disabled={safeCurrentIndex === 0}
                             className="
-                                flex h-8 w-8 items-center justify-center
-                                rounded-full border border-gray-200
-                                text-[#01163F] transition
-                                hover:border-[#C9A227]
-                                disabled:cursor-not-allowed
-                                disabled:opacity-30
-                            "
+                            flex h-8 w-8 items-center justify-center
+                            rounded-full border border-gray-200
+                            text-[#01163F] transition
+                            hover:border-[#C9A227]
+                            hover:bg-gray-50
+                            disabled:cursor-not-allowed
+                            disabled:opacity-30
+                            dark:border-gray-700
+                            dark:text-gray-200
+                            dark:hover:border-[#C9A227]
+                            dark:hover:bg-gray-800
+                        "
                             aria-label="Previous categories"
                         >
                             <ChevronLeft size={16} />
@@ -1436,13 +1472,18 @@ function PropertyCategories({
                             onClick={next}
                             disabled={safeCurrentIndex >= maxIndex}
                             className="
-                                flex h-8 w-8 items-center justify-center
-                                rounded-full border border-gray-200
-                                text-[#01163F] transition
-                                hover:border-[#C9A227]
-                                disabled:cursor-not-allowed
-                                disabled:opacity-30
-                            "
+                            flex h-8 w-8 items-center justify-center
+                            rounded-full border border-gray-200
+                            text-[#01163F] transition
+                            hover:border-[#C9A227]
+                            hover:bg-gray-50
+                            disabled:cursor-not-allowed
+                            disabled:opacity-30
+                            dark:border-gray-700
+                            dark:text-gray-200
+                            dark:hover:border-[#C9A227]
+                            dark:hover:bg-gray-800
+                        "
                             aria-label="Next categories"
                         >
                             <ChevronRight size={16} />
@@ -1454,33 +1495,36 @@ function PropertyCategories({
                 {/* Loading */}
                 {loading ? (
                     <div className="
-                        grid grid-cols-2 gap-3
-                        sm:grid-cols-3 lg:grid-cols-4
-                    ">
+                    grid grid-cols-2 gap-3
+                    sm:grid-cols-3 lg:grid-cols-4
+                ">
                         {[1, 2, 3, 4].map((item) => (
                             <div
                                 key={item}
-                                className="h-28 animate-pulse rounded-xl bg-gray-100"
+                                className="h-28 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-800"
                             />
                         ))}
                     </div>
                 ) : error ? (
                     <div className="
-                        rounded-xl border border-red-100
-                        bg-red-50 p-5 text-sm text-red-600
-                    ">
+                    rounded-xl border border-red-100
+                    bg-red-50 p-5 text-sm text-red-600
+                    dark:border-red-900/50
+                    dark:bg-red-950/30 dark:text-red-300
+                ">
                         {error}
                     </div>
                 ) : hasSearched && categories.length === 0 ? (
                     <div className="
-                        rounded-xl border border-gray-200
-                        bg-gray-50 px-5 py-10 text-center
-                    ">
-                        <h3 className="font-bold text-[#01163F]">
+                    rounded-xl border border-gray-200
+                    bg-gray-50 px-5 py-10 text-center
+                    dark:border-gray-800 dark:bg-[#131e30]
+                ">
+                        <h3 className="font-bold text-[#01163F] dark:text-white">
                             No matching categories found
                         </h3>
 
-                        <p className="mt-2 text-sm text-gray-500">
+                        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
                             Try another location or adjust your filters.
                         </p>
                     </div>
@@ -1489,10 +1533,10 @@ function PropertyCategories({
 
                         <div
                             className="
-                                flex gap-2
-                                transition-transform duration-500
-                                ease-in-out
-                            "
+                            flex gap-2
+                            transition-transform duration-500
+                            ease-in-out
+                        "
                             style={{
                                 transform: `translateX(calc(-${safeCurrentIndex * (100 / visibleCount)}% - ${safeCurrentIndex * 8}px))`,
                             }}
@@ -1514,53 +1558,56 @@ function PropertyCategories({
                                             isSelected ? "page" : undefined
                                         }
                                         className={`
-                                            group flex w-[calc(50%-6px)]
-                                            shrink-0 flex-col items-center
-                                            justify-center rounded-xl
-                                            border px-2 py-3 text-center
-                                            transition-all duration-300
-                                            sm:w-[calc(33.333%-8px)]
-                                            xl:w-[calc(20%-10px)]
-                                            ${isSelected
-                                                ? "border-[#0866FF] bg-[#0866FF] shadow-md"
-                                                : "border-gray-100 bg-white shadow-sm hover:-translate-y-1 hover:border-[#0866FF] hover:shadow-md"
+                                        group flex w-[calc(50%-6px)]
+                                        shrink-0 flex-col items-center
+                                        justify-center rounded-xl
+                                        border px-2 py-3 text-center
+                                        transition-all duration-300
+                                        sm:w-[calc(33.333%-8px)]
+                                        xl:w-[calc(20%-10px)]
+                                        ${isSelected
+                                                ? "border-[#0866FF] bg-[#0866FF] shadow-md shadow-blue-500/20"
+                                                : "border-gray-100 bg-white shadow-sm hover:-translate-y-1 hover:border-[#0866FF] hover:shadow-md dark:border-gray-700 dark:bg-[#131e30] dark:hover:border-[#0866FF] dark:hover:bg-[#1a2940]"
                                             }
-                                        `}
+                                    `}
                                     >
+                                        {/* Category icon */}
                                         <div className={`
-                                            flex h-12 w-12 items-center
-                                            justify-center rounded-xl
-                                            transition-all duration-300
-                                            ${isSelected
+                                        flex h-12 w-12 items-center
+                                        justify-center rounded-xl
+                                        transition-all duration-300
+                                        ${isSelected
                                                 ? "bg-white/15 text-white"
-                                                : "bg-blue-50 text-[#0866FF] group-hover:bg-[#0866FF] group-hover:text-white"
+                                                : "bg-blue-50 text-[#0866FF] group-hover:bg-[#0866FF] group-hover:text-white dark:bg-[#1b2b43] dark:text-blue-400 dark:group-hover:bg-[#0866FF] dark:group-hover:text-white"
                                             }
-                                        `}>
+                                    `}>
                                             <CategoryIcon
                                                 size={25}
                                                 strokeWidth={1.8}
                                             />
                                         </div>
 
+                                        {/* Category title */}
                                         <h3 className={`
-                                            mt-3 text-sm font-bold
-                                            transition-colors
-                                            ${isSelected
+                                        mt-3 text-sm font-bold
+                                        transition-colors
+                                        ${isSelected
                                                 ? "text-white"
-                                                : "text-[#01163F] group-hover:text-[#0866FF]"
+                                                : "text-[#01163F] group-hover:text-[#0866FF] dark:text-gray-100 dark:group-hover:text-blue-400"
                                             }
-                                        `}>
+                                    `}>
                                             {category.title}
                                         </h3>
 
+                                        {/* Explore link */}
                                         <p className={`
-                                            mt-1 flex items-center gap-1
-                                            text-[11px] font-semibold
-                                            ${isSelected
+                                        mt-1 flex items-center gap-1
+                                        text-[11px] font-semibold
+                                        ${isSelected
                                                 ? "text-white"
-                                                : "text-[#B58F1E]"
+                                                : "text-[#B58F1E] dark:text-[#E5C45B]"
                                             }
-                                        `}>
+                                    `}>
                                             Explore category
                                             <ArrowRight size={12} />
                                         </p>
@@ -1573,6 +1620,7 @@ function PropertyCategories({
             </div>
         </section>
     );
+
 }
 
 
@@ -2095,94 +2143,56 @@ export default function HomeHero({ onInitialReady }) {
 
 
 
+
     return (
-        <main className="min-h-screen overflow-x-clip bg-white pb-16">
-            <div className="mx-auto ">
+        <main className="min-h-screen overflow-x-clip bg-white pb-16 text-gray-900 transition-colors duration-300 dark:bg-[#0b1220] dark:text-gray-100">
+            <div className="mx-auto">
+
                 {/* HERO AND SIDEBAR */}
                 <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_290px] xl:grid-cols-[minmax(0,1fr)_310px] xl:gap-8">
+
                     {/* MAIN COLUMN */}
                     <div className="min-w-0">
 
                         <section className="relative min-w-0 lg:pb-32">
-                            <div className="
-        relative isolate min-h-[650px] overflow-visible
-        rounded-none bg-[#F3F6F8]
-        sm:min-h-[650px] sm:rounded-2xl
-        lg:min-h-[450px] lg:rounded-2xl
-    ">
+                            <div className="relative isolate min-h-[650px] overflow-visible rounded-none bg-[#F3F6F8] dark:bg-[#131e30] sm:min-h-[650px] sm:rounded-2xl lg:min-h-[450px] lg:rounded-2xl">
 
                                 {/* Background images */}
-                               
-<div className="absolute inset-0 overflow-hidden rounded-none sm:rounded-2xl">
-    {heroImagesList.map((image, index) => (
-        <div
-            key={`${image}-${index}`}
-            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-                heroIndex === index ? "opacity-100" : "opacity-0"
-            }`}
-        >
-            <img
-                src={image}
-                alt={activeHeroSlide?.title || "Featured property"}
-                className="h-full w-full object-cover object-[65%_center] lg:object-center"
-            />
-        </div>
-    ))}
+                                <div className="absolute inset-0 overflow-hidden rounded-none sm:rounded-2xl">
+                                    {heroImagesList.map((image, index) => (
+                                        <div
+                                            key={`${image}-${index}`}
+                                            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${heroIndex === index
+                                                ? "opacity-100"
+                                                : "opacity-0"
+                                                }`}
+                                        >
+                                            <img
+                                                src={image}
+                                                alt={activeHeroSlide?.title || "Featured property"}
+                                                className="h-full w-full object-cover object-[65%_center] lg:object-center"
+                                            />
+                                        </div>
+                                    ))}
 
-    <div className="
-        absolute inset-0 bg-gradient-to-r
-        from-[#01163F]/90 via-[#01163F]/60 to-[#01163F]/10
-    " />
-</div>
-
-                    
+                                    <div className="absolute inset-0 bg-gradient-to-r from-[#01163F]/90 via-[#01163F]/60 to-[#01163F]/10" />
+                                </div>
 
                                 {/* Hero text */}
-                                <div className="
-    relative z-10
-    flex min-h-[270px] flex-col
-    justify-start
-    px-5 pt-12 pb-10
-    sm:min-h-[280px] sm:px-8 sm:pt-14 sm:pb-12
-    lg:min-h-[450px]
-    lg:justify-center
-    lg:px-12 lg:py-10 lg:pb-24
-">
+                                <div className="relative z-10 flex min-h-[270px] flex-col justify-start px-5 pt-12 pb-10 sm:min-h-[280px] sm:px-8 sm:pt-14 sm:pb-12 lg:min-h-[450px] lg:justify-center lg:px-12 lg:py-10 lg:pb-24">
                                     {activeHeroSlide ? (
                                         <>
                                             {activeHeroSlide.badgeText && (
-                                                <span className="
-                            mb-3 w-fit rounded-full
-                            border border-gray-200
-                            px-3 py-1.5
-                            text-[10px] font-bold uppercase
-                            tracking-wider 
-                            border-white/25
-                            bg-white/10 text-white
-                        ">
+                                                <span className="mb-3 w-fit rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white">
                                                     {activeHeroSlide.badgeText}
                                                 </span>
                                             )}
 
-                                            <h1 className="
-                        max-w-[290px]
-                        text-[27px] font-black
-                        sm:max-w-md sm:text-4xl
-                        lg:max-w-2xl lg:text-5xl
-                        leading-tight text-white
-                        xl:text-6xl
-                    ">
+                                            <h1 className="max-w-[290px] text-[27px] font-black leading-tight text-white sm:max-w-md sm:text-4xl lg:max-w-2xl lg:text-5xl xl:text-6xl">
                                                 {activeHeroSlide.title}
                                             </h1>
 
-                                            <p className="
-                        -mt-2 max-w-[470px]
-                        text-xs leading-5                       
-                        sm:max-w-md sm:text-sm
-                        hidden md:block
-                        lg:mt-4 lg:text-base
-                        leading-7 text-white/85
-                    ">
+                                            <p className="hidden -mt-2 max-w-[470px] text-xs leading-5 text-white/85 sm:max-w-md sm:text-sm md:block lg:mt-4 lg:text-base lg:leading-7">
                                                 {activeHeroSlide.description}
                                             </p>
 
@@ -2209,34 +2219,20 @@ export default function HomeHero({ onInitialReady }) {
                                         </>
                                     ) : (
                                         <div className="max-w-lg">
-                                            <h1 className="
-                        text-[27px] font-black
-                        leading-tight text-[#101828]
-                        lg:text-5xl lg:text-white
-                    ">
+                                            <h1 className="text-[27px] font-black leading-tight text-[#101828] dark:text-white lg:text-5xl">
                                                 {heroSlidesLoading
                                                     ? "Discover Your Next Home"
                                                     : "Find a Place You'll Love"}
                                             </h1>
 
-                                            <p className="
-                        mt-3 max-w-[270px]
-                        text-xs leading-5 text-gray-600
-                        lg:mt-4 lg:text-base
-                        lg:leading-7 lg:text-white/85
-                    ">
+                                            <p className="mt-3 max-w-[270px] text-xs leading-5 text-gray-600 dark:text-gray-300 lg:mt-4 lg:text-base lg:leading-7 lg:text-white/85">
                                                 Discover exceptional homes, apartments, and investment
                                                 properties in the locations that matter most to you.
                                             </p>
 
                                             <Link
                                                 href="/properties"
-                                                className="
-                            mt-5 hidden items-center gap-2
-                            rounded-xl bg-[#C9A227]
-                            px-5 py-3 text-sm font-bold
-                            text-[#01163F] lg:inline-flex
-                        "
+                                                className="mt-5 hidden items-center gap-2 rounded-xl bg-[#C9A227] px-5 py-3 text-sm font-bold text-[#01163F] lg:inline-flex"
                                             >
                                                 Explore Properties
                                                 <ArrowRight size={16} />
@@ -2247,10 +2243,7 @@ export default function HomeHero({ onInitialReady }) {
 
                                 {/* Slide indicators */}
                                 {heroImagesList.length > 1 && (
-                                    <div className="
-                absolute right-5 top-5 z-20
-                flex gap-2 lg:bottom-5 lg:right-5 lg:top-auto
-            ">
+                                    <div className="absolute right-5 top-5 z-20 flex gap-2 lg:bottom-5 lg:right-5 lg:top-auto">
                                         {heroImagesList.map((image, index) => (
                                             <button
                                                 key={`${image}-${index}`}
@@ -2259,11 +2252,8 @@ export default function HomeHero({ onInitialReady }) {
                                                 aria-pressed={heroIndex === index}
                                                 onClick={() => setHeroIndex(index)}
                                                 className={`h-2 rounded-full transition-all ${heroIndex === index
-                                                    ? "w-7 bg-[#07833D]"
-                                                    : "w-2 bg-gray-400/70"
-                                                    } lg:${heroIndex === index
-                                                        ? "bg-[#C9A227]"
-                                                        : "bg-white/70"
+                                                    ? "w-7 bg-[#C9A227]"
+                                                    : "w-2 bg-white/70"
                                                     }`}
                                             />
                                         ))}
@@ -2271,33 +2261,18 @@ export default function HomeHero({ onInitialReady }) {
                                 )}
 
                                 {/* Property search */}
-                               <div
-    className="        absolute bottom-4 left-3 right-3 z-[50]
-        sm:bottom-5 sm:left-5 sm:right-5
-        lg:absolute lg:-bottom-10
-        lg:left-6 lg:right-6
-        lg:z-[50] lg:translate-y-1/2"
->
-    <PropertySearch
-        onSearch={handlePropertySearch}
-        onSearchStart={() => setHasSearched(true)}
-        loading={categoryLoading}
-    />
-</div>
+                                <div className="absolute bottom-4 left-3 right-3 z-[50] sm:bottom-5 sm:left-5 sm:right-5 lg:-bottom-10 lg:left-6 lg:right-6 lg:translate-y-1/2">
+                                    <PropertySearch
+                                        onSearch={handlePropertySearch}
+                                        onSearchStart={() => setHasSearched(true)}
+                                        loading={categoryLoading}
+                                    />
+                                </div>
                             </div>
                         </section>
 
-
-
-
-
                         {/* EXPLORE PROPERTIES */}
-                        <section className="
-    mx-auto mt-5 w-full max-w-[1600px]
-    px-3
-    sm:mt-10 sm:px-6
-    lg:mt-44 lg:px-10
-">
+                        <section className="mx-auto mt-5 w-full max-w-[1600px] px-3 sm:mt-10 sm:px-6 lg:mt-44 lg:px-10">
                             <PropertyCategories
                                 categories={dynamicCategories}
                                 loading={categoryLoading}
@@ -2307,29 +2282,26 @@ export default function HomeHero({ onInitialReady }) {
                             />
                         </section>
 
-
-
-
                     </div>
 
                     {/* RIGHT SIDEBAR */}
-                    <aside className="grid grid-cols-1 items-start pt-8 gap-5 sm:grid-cols-2 lg:grid-cols-1">
-                        {/* FEATURED HOME */}
+                    <aside className="grid grid-cols-1 items-start gap-5 pt-8 sm:grid-cols-2 lg:grid-cols-1">
 
-                        {/* FEATURE HOME */}
-                        <section className="min-w-0 hidden overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm lg:block">
+                        {/* FEATURED HOME */}
+                        <section className="hidden min-w-0 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-colors duration-300 dark:border-gray-800 dark:bg-[#131e30] lg:block">
+
                             <div className="flex items-center justify-between gap-3 p-4">
                                 <div>
-                                    <p className="text-xs font-bold uppercase tracking-wider text-[#B58F1E]">
+                                    <p className="text-xs font-bold uppercase tracking-wider text-[#B58F1E] dark:text-[#E5C45B]">
                                         Handpicked for you
                                     </p>
 
-                                    <h2 className="mt-1 text-lg font-extrabold text-[#01163F]">
+                                    <h2 className="mt-1 text-lg font-extrabold text-[#01163F] dark:text-white">
                                         Feature Home
                                     </h2>
                                 </div>
 
-                                <span className="shrink-0 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-[#B58F1E]">
+                                <span className="shrink-0 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-[#B58F1E] dark:bg-amber-400/10 dark:text-[#E5C45B]">
                                     Top pick
                                 </span>
                             </div>
@@ -2339,11 +2311,10 @@ export default function HomeHero({ onInitialReady }) {
                                     key={activeHeroSlide.id || featureHomeIndex}
                                     className="animate-feature-home"
                                 >
-
                                     {featureHomeImage ? (
                                         <div
                                             key={featureHomeImage}
-                                            className="overflow-hidden animate-feature-home"
+                                            className="animate-feature-home overflow-hidden"
                                         >
                                             <img
                                                 src={featureHomeImage}
@@ -2352,25 +2323,24 @@ export default function HomeHero({ onInitialReady }) {
                                             />
                                         </div>
                                     ) : (
-                                        <div className="flex h-48 items-center justify-center bg-gray-100 text-sm text-gray-400">
+                                        <div className="flex h-48 items-center justify-center bg-gray-100 text-sm text-gray-400 dark:bg-gray-800 dark:text-gray-500">
                                             No slide image available
                                         </div>
                                     )}
 
-
                                     <div className="p-4">
-                                        <h3 className="line-clamp-2 font-extrabold text-[#01163F]">
+                                        <h3 className="line-clamp-2 font-extrabold text-[#01163F] dark:text-white">
                                             {activeHeroSlide.title || "Featured Home"}
                                         </h3>
 
-                                        <p className="mt-2 line-clamp-3 text-xs leading-6 text-gray-500">
+                                        <p className="mt-2 line-clamp-3 text-xs leading-6 text-gray-500 dark:text-gray-400">
                                             {activeHeroSlide.description || ""}
                                         </p>
 
                                         {activeHeroSlide.buttonText && (
                                             <Link
                                                 href={activeHeroSlide.buttonLink || "/properties"}
-                                                className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3 text-sm font-bold text-[#01163F]"
+                                                className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3 text-sm font-bold text-[#01163F] transition-colors dark:border-gray-700 dark:text-white"
                                             >
                                                 {activeHeroSlide.buttonText}
                                                 <ArrowRight size={17} className="text-[#C9A227]" />
@@ -2379,7 +2349,7 @@ export default function HomeHero({ onInitialReady }) {
                                     </div>
                                 </div>
                             ) : (
-                                <div className="p-6 text-center text-sm text-gray-500">
+                                <div className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
                                     {heroSlidesLoading
                                         ? "Loading featured home..."
                                         : "No active homepage slides are available."}
@@ -2388,18 +2358,20 @@ export default function HomeHero({ onInitialReady }) {
                         </section>
 
                         {/* TOP AGENTS */}
-                        <section className="min-w-0 rounded-2xl border hidden lg:block border-gray-100 bg-white p-4 shadow-sm sm:p-5">
+                        <section className="hidden min-w-0 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition-colors duration-300 dark:border-gray-800 dark:bg-[#131e30] lg:block sm:p-5">
+
                             <div className="mb-5 flex items-center justify-between gap-3">
                                 <div>
-                                    <p className="text-xs font-bold uppercase tracking-wider text-[#B58F1E]">
+                                    <p className="text-xs font-bold uppercase tracking-wider text-[#B58F1E] dark:text-[#E5C45B]">
                                         Trusted professionals
                                     </p>
-                                    <h2 className="mt-1 text-lg font-extrabold text-[#01163F]">
+
+                                    <h2 className="mt-1 text-lg font-extrabold text-[#01163F] dark:text-white">
                                         Top Agents
                                     </h2>
                                 </div>
 
-                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#B58F1E]">
+                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#B58F1E] dark:bg-amber-400/10 dark:text-[#E5C45B]">
                                     <Users size={20} />
                                 </span>
                             </div>
@@ -2409,6 +2381,7 @@ export default function HomeHero({ onInitialReady }) {
                                     topAgents.map((agent, index) => {
                                         const agentName =
                                             agent.name || agent.fullName || "Property Agent";
+
                                         const agentInitials = agentName
                                             .split(/\s+/)
                                             .filter(Boolean)
@@ -2421,7 +2394,9 @@ export default function HomeHero({ onInitialReady }) {
                                             <Link
                                                 key={agent.id || agent.userId || `${agentName}-${index}`}
                                                 href={agent.id ? `/agent/${agent.id}` : "/agents"}
-                                                className={`flex min-w-0 items-center gap-3 rounded-xl p-2 transition hover:bg-gray-50 ${agentIndex === index ? "bg-amber-50/60" : ""
+                                                className={`flex min-w-0 items-center gap-3 rounded-xl p-2 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800 ${agentIndex === index
+                                                    ? "bg-amber-50/60 dark:bg-amber-400/10"
+                                                    : ""
                                                     }`}
                                             >
                                                 {agent.avatar ? (
@@ -2431,25 +2406,26 @@ export default function HomeHero({ onInitialReady }) {
                                                         className="h-12 w-12 shrink-0 rounded-xl object-cover"
                                                     />
                                                 ) : (
-                                                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-sm font-bold text-[#B58F1E]">
+                                                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-sm font-bold text-[#B58F1E] dark:bg-amber-400/10 dark:text-[#E5C45B]">
                                                         {agentInitials}
                                                     </span>
                                                 )}
 
                                                 <div className="min-w-0 flex-1">
-                                                    <h3 className="truncate text-sm font-bold text-[#01163F]">
+                                                    <h3 className="truncate text-sm font-bold text-[#01163F] dark:text-white">
                                                         {agentName}
                                                     </h3>
-                                                    <p className="mt-1 truncate text-xs text-gray-500">
+
+                                                    <p className="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">
                                                         {agent.agencyName || "Independent Agent"}
                                                     </p>
 
                                                     <div className="mt-1 flex items-center gap-1.5 text-xs">
-                                                        <span className="font-bold text-[#B58F1E]">
-                                                            ★ {agent.rating.toFixed(1)}
+                                                        <span className="font-bold text-[#B58F1E] dark:text-[#E5C45B]">
+                                                            ★ {Number(agent.rating || 0).toFixed(1)}
                                                         </span>
 
-                                                        <span className="text-gray-400">
+                                                        <span className="text-gray-400 dark:text-gray-500">
                                                             ({agent.reviewsCount}{" "}
                                                             {agent.reviewsCount === 1 ? "review" : "reviews"})
                                                         </span>
@@ -2464,7 +2440,7 @@ export default function HomeHero({ onInitialReady }) {
                                         );
                                     })
                                 ) : (
-                                    <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-500">
+                                    <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-800 dark:text-gray-400">
                                         No agents are available at the moment.
                                     </p>
                                 )}
@@ -2472,7 +2448,7 @@ export default function HomeHero({ onInitialReady }) {
 
                             <Link
                                 href="/agents"
-                                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 py-3 text-sm font-bold text-[#01163F] transition hover:border-[#C9A227] hover:bg-amber-50"
+                                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 py-3 text-sm font-bold text-[#01163F] transition hover:border-[#C9A227] hover:bg-amber-50 dark:border-gray-700 dark:text-white dark:hover:bg-gray-800"
                             >
                                 View all agents
                                 <ArrowRight size={15} />
@@ -2480,7 +2456,7 @@ export default function HomeHero({ onInitialReady }) {
                         </section>
 
                         {/* CONTACT CARD */}
-                        <section className="hidden lg:block rounded-2xl bg-[#01163F] py-11  px-5 text-white sm:col-span-2 lg:col-span-1">
+                        <section className="hidden rounded-2xl bg-[#01163F] px-5 py-11 text-white sm:col-span-2 lg:col-span-1 lg:block">
                             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-[#E5C45B]">
                                 <Building2 size={22} />
                             </span>
@@ -2505,27 +2481,27 @@ export default function HomeHero({ onInitialReady }) {
                     </aside>
                 </div>
 
-
-
                 {/* HOMEPAGE SEARCH RESULTS */}
                 {hasSearched && (
-                    <section className="mt-10 max-w-[1600px] border-t border-gray-200 px-4 pt-8 sm:px-6 lg:px-8">
+                    <section className="mt-10 max-w-[1600px] border-t border-gray-200 px-4 pt-8 dark:border-gray-800 sm:px-6 lg:px-8">
+
                         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                             <div>
                                 <div className="mb-2 flex items-center gap-2">
                                     <span className="h-px w-7 bg-[#B58F1E]" />
-                                    <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#B58F1E] sm:text-xs">
+
+                                    <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#B58F1E] dark:text-[#E5C45B] sm:text-xs">
                                         Your search results
                                     </p>
                                 </div>
 
-                                <h2 className="text-xl font-bold tracking-tight text-[#01163F] sm:text-2xl lg:text-3xl">
+                                <h2 className="text-xl font-bold tracking-tight text-[#01163F] dark:text-white sm:text-2xl lg:text-3xl">
                                     {categoryLoading
                                         ? "Finding Properties..."
                                         : "Properties Matching Your Search"}
                                 </h2>
 
-                                <p className="mt-2 text-xs text-gray-500 sm:text-sm">
+                                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
                                     {categoryLoading
                                         ? "Please wait while we find available properties."
                                         : `${categoryProperties.length} ${categoryProperties.length === 1
@@ -2543,22 +2519,23 @@ export default function HomeHero({ onInitialReady }) {
                                     setCategoryError("");
                                     setCategoryLocation("");
                                 }}
-                                className="mb-1 text-sm font-semibold text-[#01163F] transition hover:text-[#B58F1E]"
+                                className="mb-1 text-sm font-semibold text-[#01163F] transition hover:text-[#B58F1E] dark:text-gray-200 dark:hover:text-[#E5C45B]"
                             >
                                 Clear Search
                             </button>
                         </div>
 
                         {categoryLoading ? (
-                            <div className="rounded-xl bg-gray-50 px-4 py-12 text-center">
+                            <div className="rounded-xl bg-gray-50 px-4 py-12 text-center dark:bg-[#131e30]">
                                 <div className="mx-auto h-9 w-9 animate-spin rounded-full border-4 border-gray-200 border-t-[#C9A227]" />
-                                <p className="mt-4 text-sm text-gray-500">
+
+                                <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
                                     Searching available properties...
                                 </p>
                             </div>
                         ) : categoryError ? (
-                            <div className="rounded-xl border border-red-100 bg-red-50 p-6 text-center">
-                                <p className="text-sm font-semibold text-red-600">
+                            <div className="rounded-xl border border-red-100 bg-red-50 p-6 text-center dark:border-red-900/50 dark:bg-red-950/30">
+                                <p className="text-sm font-semibold text-red-600 dark:text-red-400">
                                     {categoryError}
                                 </p>
                             </div>
@@ -2577,11 +2554,12 @@ export default function HomeHero({ onInitialReady }) {
                                 ))}
                             </div>
                         ) : (
-                            <div className="rounded-xl bg-gray-50 px-4 py-12 text-center">
-                                <h3 className="text-base font-bold text-[#01163F]">
+                            <div className="rounded-xl bg-gray-50 px-4 py-12 text-center dark:bg-[#131e30]">
+                                <h3 className="text-base font-bold text-[#01163F] dark:text-white">
                                     No matching properties found
                                 </h3>
-                                <p className="mt-2 text-sm text-gray-500">
+
+                                <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
                                     Try another location or adjust your search filters.
                                 </p>
                             </div>
@@ -2589,26 +2567,27 @@ export default function HomeHero({ onInitialReady }) {
                     </section>
                 )}
 
-
-                {/* FULL-WIDTH FEATURED PROPERTIES */}
-
+                {/* FULL-WIDTH FEATURED AND VERIFIED PROPERTIES */}
                 {!hasSearched && (
                     <>
-                        <section className="mt-1 md:mt-12 max-w-[1600px] px-4 pt-5 sm:px-6 lg:px-8 lg:mx-17 lg:pt-8 border-t border-gray-200 pt-9 sm:mt-16 sm:pt-12">
+                        {/* FEATURED PROPERTIES */}
+                        <section className="mt-1 max-w-[1600px] border-t border-gray-200 px-4 pt-9 dark:border-gray-800 md:mt-12 sm:mt-16 sm:px-6 sm:pt-12 lg:mx-17 lg:px-8 lg:pt-8">
+
                             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-                                <div >
+                                <div>
                                     <div className="mb-2 flex items-center gap-2">
                                         <span className="h-px w-7 bg-[#B58F1E]" />
-                                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#B58F1E] sm:text-xs">
+
+                                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#B58F1E] dark:text-[#E5C45B] sm:text-xs">
                                             Find your next investment
                                         </p>
                                     </div>
 
-                                    <h2 className="text-xl font-bold tracking-tight text-[#01163F] sm:text-2xl lg:text-3xl">
+                                    <h2 className="text-xl font-bold tracking-tight text-[#01163F] dark:text-white sm:text-2xl lg:text-3xl">
                                         Featured Properties
                                     </h2>
 
-                                    <p className="mt-2 max-w-md text-xs leading-relaxed text-gray-500 sm:text-sm">
+                                    <p className="mt-2 max-w-md text-xs leading-relaxed text-gray-500 dark:text-gray-400 sm:text-sm">
                                         Explore selected homes and properties chosen for their
                                         location, quality, and value.
                                     </p>
@@ -2616,15 +2595,12 @@ export default function HomeHero({ onInitialReady }) {
 
                                 <Link
                                     href="/properties"
-                                    className="group mb-1 inline-flex shrink-0 items-center gap-2 border-b border-[#B58F1E] pb-1.5 text-xs font-semibold text-[#01163F] transition-colors hover:text-[#B58F1E] sm:text-sm"
+                                    className="group mb-1 inline-flex shrink-0 items-center gap-2 border-b border-[#B58F1E] pb-1.5 text-xs font-semibold text-[#01163F] transition-colors hover:text-[#B58F1E] dark:text-gray-200 dark:hover:text-[#E5C45B] sm:text-sm"
                                 >
                                     View all properties
                                     <ArrowRight size={16} />
                                 </Link>
                             </div>
-
-
-
 
                             <div className="grid grid-cols-2 items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-4">
                                 {featuredProperties.length > 0 ? (
@@ -2640,32 +2616,38 @@ export default function HomeHero({ onInitialReady }) {
                                         />
                                     ))
                                 ) : (
-                                    <p className="col-span-full rounded-xl bg-gray-50 p-8 text-center text-sm text-gray-500">
+                                    <p className="col-span-full rounded-xl bg-gray-50 p-8 text-center text-sm text-gray-500 dark:bg-[#131e30] dark:text-gray-400">
                                         No featured properties are available in this location yet.
                                     </p>
                                 )}
                             </div>
                         </section>
-                        {/* FULL-WIDTH VERIFIED PROPERTIES */}
-                        <section className="mt-12 max-w-[1600px] px-4 pt-8 sm:px-6 lg:mx-17 lg:px-8 border-t border-gray-200 sm:mt-16">
+
+                        {/* VERIFIED PROPERTIES */}
+                        <section className="mt-12 max-w-[1600px] border-t border-gray-200 px-4 pt-8 dark:border-gray-800 sm:mt-16 sm:px-6 lg:mx-17 lg:px-8">
+
                             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                                 <div>
                                     <div className="mb-2 flex items-center gap-2">
                                         <span className="h-px w-7 bg-[#B58F1E]" />
-                                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#B58F1E] sm:text-xs">
+
+                                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#B58F1E] dark:text-[#E5C45B] sm:text-xs">
                                             Confidence in every listing
                                         </p>
                                     </div>
-                                    <h2 className="text-xl font-bold tracking-tight text-[#01163F] sm:text-2xl lg:text-3xl">
+
+                                    <h2 className="text-xl font-bold tracking-tight text-[#01163F] dark:text-white sm:text-2xl lg:text-3xl">
                                         Verified Properties
                                     </h2>
-                                    <p className="mt-2 max-w-md text-xs leading-relaxed text-gray-500 sm:text-sm">
+
+                                    <p className="mt-2 max-w-md text-xs leading-relaxed text-gray-500 dark:text-gray-400 sm:text-sm">
                                         Browse properties with verified listing details.
                                     </p>
                                 </div>
+
                                 <Link
                                     href="/properties?verified=true"
-                                    className="group mb-1 inline-flex shrink-0 items-center gap-2 border-b border-[#B58F1E] pb-1.5 text-xs font-semibold text-[#01163F] transition-colors hover:text-[#B58F1E] sm:text-sm"
+                                    className="group mb-1 inline-flex shrink-0 items-center gap-2 border-b border-[#B58F1E] pb-1.5 text-xs font-semibold text-[#01163F] transition-colors hover:text-[#B58F1E] dark:text-gray-200 dark:hover:text-[#E5C45B] sm:text-sm"
                                 >
                                     View verified properties
                                     <ArrowRight size={16} />
@@ -2686,18 +2668,18 @@ export default function HomeHero({ onInitialReady }) {
                                         />
                                     ))
                                 ) : (
-                                    <p className="col-span-full rounded-xl bg-gray-50 p-8 text-center text-sm text-gray-500">
+                                    <p className="col-span-full rounded-xl bg-gray-50 p-8 text-center text-sm text-gray-500 dark:bg-[#131e30] dark:text-gray-400">
                                         No verified properties are available in this location yet.
                                     </p>
                                 )}
                             </div>
                         </section>
-
                     </>
                 )}
             </div>
-        </main >
+        </main>
     );
+
 }
 
 

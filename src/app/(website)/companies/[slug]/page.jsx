@@ -300,12 +300,13 @@ export default function CompanyProfilePage() {
     ? about.values.split(/\r?\n/).map((value) => value.trim()).filter(Boolean)
     : [];
 
+
   return (
     <div className="min-h-screen bg-white text-slate-800 dark:bg-[#071525] dark:text-slate-100">
       {company && !error && (
         <>
           <header className="absolute inset-x-0 top-0 z-50 border-0 bg-transparent px-3 pt-3">
-            <div className="mx-auto flex min-h-[68px] max-w-6xl items-center justify-between gap-4 rounded-full border border-white/60 bg-white/95 px-4 shadow-xl backdrop-blur-md sm:px-6 lg:px-8">
+            <div className="mx-auto flex min-h-[68px] max-w-6xl items-center justify-between gap-4 rounded-full border border-white/60 bg-white/95 px-4 shadow-xl backdrop-blur-md dark:border-white/10 dark:bg-[#102033]/95 sm:px-6 lg:px-8">
               <Link
                 href="#home"
                 className="flex min-w-0 items-center gap-3"
@@ -325,6 +326,7 @@ export default function CompanyProfilePage() {
                     <Building2 size={23} />
                   </span>
                 )}
+
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-extrabold text-[#01163f] dark:text-white sm:text-base">
                     {company.name}
@@ -336,11 +338,21 @@ export default function CompanyProfilePage() {
               </Link>
 
               <nav className="hidden items-center gap-7 lg:flex">
-                <a href="#home" className="text-base font-semibold hover:text-[#A88416]">Home</a>
-                <a href="#about" className="text-base font-semibold hover:text-[#A88416]">About</a>
-                <a href="#analytics" className="text-base font-semibold hover:text-[#A88416]">Analytics</a>
-                <a href="#properties" className="text-base font-semibold hover:text-[#A88416]">Properties</a>
-                <a href="#contact" className="text-base font-semibold hover:text-[#A88416]">Contact</a>
+                {[
+                  ["Home", "#home"],
+                  ["About", "#about"],
+                  ["Analytics", "#analytics"],
+                  ["Properties", "#properties"],
+                  ["Contact", "#contact"],
+                ].map(([label, href]) => (
+                  <a
+                    key={href}
+                    href={href}
+                    className="text-base font-semibold text-[#01163f] transition-colors hover:text-[#A88416] dark:text-slate-200 dark:hover:text-[#E5C65B]"
+                  >
+                    {label}
+                  </a>
+                ))}
               </nav>
 
               <div className="hidden items-center gap-3 lg:flex">
@@ -357,7 +369,7 @@ export default function CompanyProfilePage() {
                 aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((current) => !current)}
-                className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-[#01163f] dark:border-white/15 dark:text-white lg:hidden"
+                className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-[#01163f] transition hover:bg-slate-100 dark:border-white/15 dark:text-white dark:hover:bg-white/10 lg:hidden"
               >
                 {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
               </button>
@@ -377,11 +389,12 @@ export default function CompanyProfilePage() {
                       key={href}
                       href={href}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="rounded-lg px-3 py-3 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-white/5"
+                      className="rounded-lg px-3 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/5"
                     >
                       {label}
                     </a>
                   ))}
+
                   <Link
                     href="/listings/new"
                     onClick={() => setMobileMenuOpen(false)}
@@ -395,20 +408,16 @@ export default function CompanyProfilePage() {
           </header>
 
           <main>
-
             <section
               id="home"
-              className="relative isolate flex min-h-[620px] items-end overflow-hidden bg-[#01163f] pt-28 pb-16 sm:min-h-[680px] sm:pb-20 lg:min-h-[720px]"
+              className="relative isolate flex min-h-[620px] items-end overflow-hidden bg-[#01163f] pb-16 pt-28 sm:min-h-[680px] sm:pb-20 lg:min-h-[720px]"
             >
-              {/* Background image */}
               <div
                 aria-hidden="true"
                 className="absolute inset-0 -z-20 bg-cover bg-center bg-no-repeat"
                 style={
                   heroImage
-                    ? {
-                      backgroundImage: `url("${heroImage}")`,
-                    }
+                    ? { backgroundImage: `url("${heroImage}")` }
                     : {
                       backgroundImage:
                         "radial-gradient(circle at 80% 20%, rgba(201,162,39,0.3), transparent 35%), linear-gradient(120deg, #01163f, #034361)",
@@ -416,46 +425,36 @@ export default function CompanyProfilePage() {
                 }
               />
 
-              {/* Dark gradient overlay */}
               <div
                 aria-hidden="true"
                 className="absolute inset-0 -z-10 bg-gradient-to-r from-[#01163f]/90 via-[#01163f]/60 to-[#01163f]/10"
               />
 
-              {/* Bottom overlay for better text visibility */}
               <div
                 aria-hidden="true"
                 className="absolute inset-0 -z-10 bg-gradient-to-t from-[#01163f]/50 via-transparent to-[#01163f]/10"
               />
 
-              {/* Hero content */}
               <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
-                <div className="">
-
-                  {/* Eyebrow */}
+                <div>
                   <div className="mb-5 flex items-center gap-3">
                     <span className="h-[2px] w-8 bg-[#E5C65B]" />
-
                     <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#E5C65B]">
                       {company.category || "TALPLACE Verified Company"}
                     </span>
                   </div>
 
-                  {/* Heading */}
                   <h1 className="max-w-4xl text-4xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-6xl xl:text-7xl">
                     {heroHeadline}
                   </h1>
 
-                  {/* Description */}
                   {heroSubtitle && (
                     <p className="mt-5 max-w-5xl whitespace-pre-line text-sm leading-7 text-white/85 sm:text-base sm:leading-8 lg:text-lg">
                       {heroSubtitle}
                     </p>
                   )}
 
-                  {/* CTA buttons */}
                   <div className="mt-8 flex flex-wrap items-center gap-3">
-
                     {heroCtaIsExternal ? (
                       <a
                         href={heroCtaUrl}
@@ -464,11 +463,7 @@ export default function CompanyProfilePage() {
                         className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-[#C9A227] px-7 py-3.5 text-sm font-bold text-[#01163f] shadow-lg transition-all duration-300 hover:-translate-y-1 hover:bg-[#E5C65B]"
                       >
                         {hero.ctaLabel || "Explore our properties"}
-
-                        <ArrowRight
-                          size={17}
-                          className="transition-transform group-hover:translate-x-1"
-                        />
+                        <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
                       </a>
                     ) : (
                       <a
@@ -476,11 +471,7 @@ export default function CompanyProfilePage() {
                         className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-[#C9A227] px-7 py-3.5 text-sm font-bold text-[#01163f] shadow-lg transition-all duration-300 hover:-translate-y-1 hover:bg-[#E5C65B]"
                       >
                         {hero.ctaLabel || "Explore our properties"}
-
-                        <ArrowRight
-                          size={17}
-                          className="transition-transform group-hover:translate-x-1"
-                        />
+                        <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
                       </a>
                     )}
 
@@ -488,13 +479,10 @@ export default function CompanyProfilePage() {
                       href="#contact"
                       className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/70 bg-white/10 px-7 py-3.5 text-sm font-bold text-white backdrop-blur-sm transition-all duration-300 hover:bg-white hover:text-[#01163f]"
                     >
-                      Contact us
-                      <ArrowRight size={16} />
+                      Contact us <ArrowRight size={16} />
                     </a>
-
                   </div>
 
-                  {/* Company location */}
                   {location && (
                     <div className="mt-8 flex items-center gap-2 text-sm font-medium text-white/80">
                       <MapPin size={17} className="text-[#E5C65B]" />
@@ -502,20 +490,16 @@ export default function CompanyProfilePage() {
                     </div>
                   )}
 
-                  {/* Trust indicator */}
                   <div className="mt-7 inline-flex items-center gap-2 text-xs font-medium text-white/80">
                     <ShieldCheck size={16} className="text-[#E5C65B]" />
                     Verified and approved on TALPLACE
                   </div>
-
                 </div>
               </div>
             </section>
 
-
-            <section className="border-b border-blue-100 bg-[#034361] px-4 py-5 dark:border-blue-400/10 dark:bg-blue-400/5 sm:px-6 lg:px-8">
+            <section className="border-b border-blue-100 bg-[#034361] px-4 py-5 dark:border-blue-400/10 dark:bg-[#10283b] sm:px-6 lg:px-8">
               <div className="mx-auto flex max-w-7xl items-start gap-3">
-
                 <Image
                   src="/badge1.png"
                   alt="Verified"
@@ -524,36 +508,28 @@ export default function CompanyProfilePage() {
                   className="h-9 w-9 shrink-0 object-cover"
                 />
                 <div>
-                  <h2 className="text-sm font-bold text-[#fcfdff] dark:text-white">
+                  <h2 className="text-sm font-bold text-white">
                     About company approval
                   </h2>
-                  <p className="mt-1 text-xs leading-6 text-[#e8e9eb] dark:text-slate-300 sm:text-sm">
+                  <p className="mt-1 text-xs leading-6 text-slate-200 sm:text-sm">
                     This company has been approved on TALPLACE. Company registration approval is separate from property title verification and does not mean every property displayed here has been independently verified.
                   </p>
                 </div>
-
               </div>
             </section>
 
-
+            {/* ABOUT SECTION */}
             <section
               id="about"
-              className="relative scroll-mt-24 overflow-hidden bg-[#f8fafc] px-4 py-20 sm:px-6 lg:px-8 lg:py-28 dark:bg-[#08182a]"
+              className="relative scroll-mt-24 overflow-hidden bg-[#f8fafc] px-4 py-20 dark:bg-[#08182a] sm:px-6 lg:px-8 lg:py-28"
             >
-              {/* Decorative background */}
               <div className="pointer-events-none absolute -right-32 top-20 h-96 w-96 rounded-full bg-[#C9A227]/[0.06] blur-3xl" />
               <div className="pointer-events-none absolute -left-32 bottom-0 h-80 w-80 rounded-full bg-[#034361]/[0.06] blur-3xl" />
 
               <div className="relative mx-auto max-w-7xl">
-
-                {/* Main about content */}
                 <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
-
-                  {/* Image composition */}
                   <div className="relative mx-auto w-full max-w-xl lg:mx-0">
-
-                    <div className="relative min-h-[360px] overflow-hidden rounded-[28px] bg-slate-100 shadow-2xl sm:min-h-[470px] dark:bg-[#102033]">
-
+                    <div className="relative min-h-[360px] overflow-hidden rounded-[28px] bg-slate-100 shadow-2xl dark:bg-[#102033] sm:min-h-[470px]">
                       {about.imageUrl ? (
                         <Image
                           src={about.imageUrl}
@@ -580,29 +556,23 @@ export default function CompanyProfilePage() {
                         </div>
                       )}
 
-                      {/* Image overlay */}
                       <div className="absolute inset-0 bg-gradient-to-t from-[#01163f]/65 via-transparent to-transparent" />
 
-                      {/* Image bottom content */}
                       <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-9">
                         <div className="flex items-center gap-2 text-sm font-semibold text-white">
                           <ShieldCheck size={19} className="text-[#E5C65B]" />
                           TALPLACE Verified Company
                         </div>
-
                         <h3 className="mt-3 max-w-sm text-2xl font-bold text-white sm:text-3xl">
                           Building trust through quality and commitment.
                         </h3>
                       </div>
                     </div>
 
-                    {/* Floating verification card */}
-                    <div className="absolute -bottom-7 right-3 flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-xl sm:-right-7 sm:p-5 dark:border-white/10 dark:bg-[#102b40]">
-
+                    <div className="absolute -bottom-7 right-3 flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-xl dark:border-white/10 dark:bg-[#102b40] sm:-right-7 sm:p-5">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
                         <CheckCircle2 size={27} />
                       </div>
-
                       <div>
                         <p className="text-sm font-extrabold text-[#01163f] dark:text-white">
                           Verified Company
@@ -613,21 +583,18 @@ export default function CompanyProfilePage() {
                       </div>
                     </div>
 
-                    {/* Decorative accent */}
                     <div className="absolute -left-4 -top-4 -z-10 h-28 w-28 rounded-tl-[30px] border-l-4 border-t-4 border-[#C9A227] sm:-left-6 sm:-top-6" />
                   </div>
 
-                  {/* About text */}
                   <div className="pt-5 lg:pt-0">
-
                     <div className="flex items-center gap-3">
                       <span className="h-[2px] w-9 bg-[#C9A227]" />
-                      <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-[#A88416]">
+                      <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-[#A88416] dark:text-[#E5C65B]">
                         Discover Our Company
                       </p>
                     </div>
 
-                    <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight text-[#01163f] sm:text-4xl lg:text-5xl dark:text-white">
+                    <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight text-[#01163f] dark:text-white sm:text-4xl lg:text-5xl">
                       {about.heading || `Who We Are at ${company.name}`}
                     </h2>
 
@@ -636,9 +603,7 @@ export default function CompanyProfilePage() {
                         `${company.name} is committed to providing quality services and creating meaningful experiences for our customers.`}
                     </p>
 
-                    {/* Company information */}
                     <div className="mt-8 space-y-5">
-
                       {location && (
                         <div className="flex items-start gap-4">
                           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#034361]/10 text-[#034361] dark:bg-white/10 dark:text-[#E5C65B]">
@@ -668,33 +633,25 @@ export default function CompanyProfilePage() {
                           </p>
                         </div>
                       </div>
-
                     </div>
 
-                    {/* CTA */}
                     <a
                       href="#contact"
                       className="group mt-9 inline-flex items-center gap-3 rounded-full bg-[#034361] px-7 py-4 text-sm font-bold text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:bg-[#022f45] dark:bg-[#C9A227] dark:text-[#01163f] dark:hover:bg-[#E5C65B]"
                     >
                       Get to know us
-                      <ArrowRight
-                        size={18}
-                        className="transition-transform group-hover:translate-x-1"
-                      />
+                      <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
                     </a>
-
                   </div>
                 </div>
 
-                {/* History, mission and vision */}
                 {(about.history || about.mission || about.vision) && (
                   <div className="mt-24">
-
                     <div className="mb-10 max-w-2xl">
-                      <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#A88416]">
+                      <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#A88416] dark:text-[#E5C65B]">
                         What Drives Us
                       </p>
-                      <h3 className="mt-3 text-2xl font-extrabold text-[#01163f] sm:text-3xl dark:text-white">
+                      <h3 className="mt-3 text-2xl font-extrabold text-[#01163f] dark:text-white sm:text-3xl">
                         The foundation of our company
                       </h3>
                       <p className="mt-3 text-sm leading-7 text-slate-500 dark:text-slate-400">
@@ -703,7 +660,6 @@ export default function CompanyProfilePage() {
                     </div>
 
                     <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-
                       {about.history && (
                         <article className="group rounded-2xl border border-slate-200/80 bg-white p-7 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-[#102033]">
                           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#034361]/10 text-[#034361] dark:bg-white/10 dark:text-[#E5C65B]">
@@ -745,17 +701,13 @@ export default function CompanyProfilePage() {
                           </p>
                         </article>
                       )}
-
                     </div>
                   </div>
                 )}
 
-                {/* Company values */}
                 {values.length > 0 && (
                   <div className="mt-20 rounded-[28px] bg-[#01163f] p-7 sm:p-10 lg:p-12">
-
                     <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
-
                       <div>
                         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E5C65B]">
                           What Matters to Us
@@ -774,26 +726,20 @@ export default function CompanyProfilePage() {
                             key={`${value}-${index}`}
                             className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.06] p-5 transition hover:bg-white/[0.1]"
                           >
-                            <CheckCircle2
-                              size={20}
-                              className="mt-0.5 shrink-0 text-[#E5C65B]"
-                            />
+                            <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-[#E5C65B]" />
                             <p className="text-sm font-semibold leading-6 text-white">
                               {value}
                             </p>
                           </div>
                         ))}
                       </div>
-
                     </div>
                   </div>
                 )}
-
               </div>
             </section>
 
-
-
+            {/* ANALYTICS SECTION */}
             <section
               id="analytics"
               className="scroll-mt-24 bg-[#f1f8f8] px-4 py-16 dark:bg-[#091b2b] sm:px-6 lg:px-8"
@@ -805,7 +751,6 @@ export default function CompanyProfilePage() {
                   description="A data-driven snapshot of this company's public presence and activity on TALPLACE."
                 />
 
-                {/* Summary cards */}
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
                   {[
                     {
@@ -852,8 +797,7 @@ export default function CompanyProfilePage() {
                       </div>
 
                       <div className="mt-6 flex items-baseline gap-1">
-                        <p className={`font-extrabold tracking-tight text-[#174b58] dark:text-white ${index === 3 ? "text-xl" : "text-3xl"
-                          }`}>
+                        <p className={`font-extrabold tracking-tight text-[#174b58] dark:text-white ${index === 3 ? "text-xl" : "text-3xl"}`}>
                           {item.value}
                         </p>
                         {item.suffix && (
@@ -870,24 +814,21 @@ export default function CompanyProfilePage() {
                   ))}
                 </div>
 
-                {/* Charts */}
                 <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-12">
-
-                  {/* Review activity - large area chart */}
+                  {/* REVIEW ACTIVITY */}
                   <div className="rounded-3xl border border-white bg-white p-5 shadow-[0_8px_30px_rgba(15,45,60,0.05)] dark:border-white/10 dark:bg-[#10283b] sm:p-7 xl:col-span-7">
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div>
-                        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#23818b]">
+                        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#23818b] dark:text-[#72cbd0]">
                           Performance
                         </span>
                         <h3 className="mt-2 text-xl font-bold text-[#174b58] dark:text-white">
                           Review activity
                         </h3>
-                        <p className="mt-1 text-sm text-slate-400">
+                        <p className="mt-1 text-sm text-slate-400 dark:text-slate-400">
                           Monthly verified customer reviews over the last 12 months.
                         </p>
                       </div>
-
                       <div className="rounded-xl bg-[#e5f3f3] px-3 py-2 text-xs font-semibold text-[#176875] dark:bg-[#176875]/20 dark:text-[#72cbd0]">
                         Last 12 months
                       </div>
@@ -906,13 +847,7 @@ export default function CompanyProfilePage() {
                                 <stop offset="95%" stopColor="#247b83" stopOpacity={0.02} />
                               </linearGradient>
                             </defs>
-
-                            <CartesianGrid
-                              vertical={false}
-                              stroke="#dce8e9"
-                              strokeDasharray="4 5"
-                            />
-
+                            <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.10)" strokeDasharray="4 5" />
                             <XAxis
                               dataKey="month"
                               axisLine={false}
@@ -922,30 +857,29 @@ export default function CompanyProfilePage() {
                                 const date = new Date(`${value}-01T00:00:00`);
                                 return Number.isNaN(date.getTime())
                                   ? value
-                                  : date.toLocaleDateString("en", {
-                                    month: "short",
-                                  });
+                                  : date.toLocaleDateString("en", { month: "short" });
                               }}
                               interval="preserveStartEnd"
                             />
-
                             <YAxis
                               allowDecimals={false}
                               axisLine={false}
                               tickLine={false}
                               tick={{ fill: "#94a3b8", fontSize: 10 }}
                             />
-
                             <Tooltip
                               contentStyle={{
-                                borderRadius: "14px",
-                                border: "1px solid #e2e8f0",
-                                boxShadow: "0 8px 25px rgba(0,0,0,0.08)",
+                                backgroundColor: "#10283b",
+                                borderRadius: "12px",
+                                border: "1px solid rgba(255,255,255,0.12)",
+                                color: "#f8fafc",
+                                boxShadow: "0 8px 25px rgba(0,0,0,0.25)",
                                 fontSize: "12px",
                               }}
+                              labelStyle={{ color: "#E5C65B" }}
+                              itemStyle={{ color: "#f8fafc" }}
                               formatter={(value) => [value, "Reviews"]}
                             />
-
                             <Area
                               type="monotone"
                               dataKey="count"
@@ -970,7 +904,7 @@ export default function CompanyProfilePage() {
                     )}
                   </div>
 
-                  {/* Rating distribution */}
+                  {/* RATING DISTRIBUTION */}
                   <div className="rounded-3xl border border-white bg-white p-5 shadow-[0_8px_30px_rgba(15,45,60,0.05)] dark:border-white/10 dark:bg-[#10283b] sm:p-7 xl:col-span-5">
                     <div>
                       <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#ef8730]">
@@ -979,7 +913,7 @@ export default function CompanyProfilePage() {
                       <h3 className="mt-2 text-xl font-bold text-[#174b58] dark:text-white">
                         Customer rating distribution
                       </h3>
-                      <p className="mt-1 text-sm text-slate-400">
+                      <p className="mt-1 text-sm text-slate-400 dark:text-slate-400">
                         Verified and approved reviews by star rating.
                       </p>
                     </div>
@@ -994,18 +928,8 @@ export default function CompanyProfilePage() {
                               margin={{ top: 5, right: 15, left: 0, bottom: 5 }}
                               barSize={19}
                             >
-                              <CartesianGrid
-                                horizontal={false}
-                                stroke="#e2e8f0"
-                                strokeDasharray="4 5"
-                              />
-                              <XAxis
-                                type="number"
-                                allowDecimals={false}
-                                axisLine={false}
-                                tickLine={false}
-                                tick={{ fill: "#94a3b8", fontSize: 10 }}
-                              />
+                              <CartesianGrid horizontal={false} stroke="rgba(255,255,255,0.10)" strokeDasharray="4 5" />
+                              <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#94a3b8", fontSize: 10 }} />
                               <YAxis
                                 type="category"
                                 dataKey="rating"
@@ -1013,22 +937,21 @@ export default function CompanyProfilePage() {
                                 axisLine={false}
                                 tickLine={false}
                                 tickFormatter={(value) => `${value} star`}
-                                tick={{ fill: "#64748b", fontSize: 11 }}
+                                tick={{ fill: "#94a3b8", fontSize: 11 }}
                               />
                               <Tooltip
                                 contentStyle={{
+                                  backgroundColor: "#10283b",
                                   borderRadius: "12px",
-                                  border: "1px solid #e2e8f0",
+                                  border: "1px solid rgba(255,255,255,0.12)",
+                                  color: "#f8fafc",
                                   fontSize: "12px",
                                 }}
+                                labelStyle={{ color: "#E5C65B" }}
+                                itemStyle={{ color: "#f8fafc" }}
                                 formatter={(value) => [value, "Reviews"]}
                               />
-                              <Bar
-                                dataKey="count"
-                                name="Reviews"
-                                fill="#f28c38"
-                                radius={[0, 8, 8, 0]}
-                              />
+                              <Bar dataKey="count" name="Reviews" fill="#f28c38" radius={[0, 8, 8, 0]} />
                             </BarChart>
                           </ResponsiveContainer>
                         </div>
@@ -1047,16 +970,16 @@ export default function CompanyProfilePage() {
                     )}
                   </div>
 
-                  {/* Listings by purpose */}
+                  {/* LISTINGS BY PURPOSE */}
                   <div className="rounded-3xl border border-white bg-white p-5 shadow-[0_8px_30px_rgba(15,45,60,0.05)] dark:border-white/10 dark:bg-[#10283b] sm:p-7 xl:col-span-5">
                     <div>
-                      <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#c99a16]">
+                      <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#c99a16] dark:text-[#E5C65B]">
                         Portfolio insights
                       </span>
                       <h3 className="mt-2 text-xl font-bold text-[#174b58] dark:text-white">
                         Listings by purpose
                       </h3>
-                      <p className="mt-1 text-sm text-slate-400">
+                      <p className="mt-1 text-sm text-slate-400 dark:text-slate-400">
                         Breakdown of currently authorized public listings.
                       </p>
                     </div>
@@ -1085,12 +1008,16 @@ export default function CompanyProfilePage() {
                                 ))}
                               </Pie>
                               <Tooltip
-                                formatter={(value) => [value, "Listings"]}
                                 contentStyle={{
+                                  backgroundColor: "#10283b",
                                   borderRadius: "12px",
-                                  border: "1px solid #e2e8f0",
+                                  border: "1px solid rgba(255,255,255,0.12)",
+                                  color: "#f8fafc",
                                   fontSize: "12px",
                                 }}
+                                labelStyle={{ color: "#E5C65B" }}
+                                itemStyle={{ color: "#f8fafc" }}
+                                formatter={(value) => [value, "Listings"]}
                               />
                             </PieChart>
                           </ResponsiveContainer>
@@ -1119,7 +1046,6 @@ export default function CompanyProfilePage() {
                                     {entry.count}
                                   </span>
                                 </div>
-
                                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
                                   <div
                                     className="h-full rounded-full"
@@ -1141,21 +1067,20 @@ export default function CompanyProfilePage() {
                     )}
                   </div>
 
-                  {/* Property types */}
+                  {/* PROPERTY TYPES */}
                   <div className="rounded-3xl border border-white bg-white p-5 shadow-[0_8px_30px_rgba(15,45,60,0.05)] dark:border-white/10 dark:bg-[#10283b] sm:p-7 xl:col-span-7">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#247b83]">
+                        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#247b83] dark:text-[#72cbd0]">
                           Property insights
                         </span>
                         <h3 className="mt-2 text-xl font-bold text-[#174b58] dark:text-white">
                           Listings by property type
                         </h3>
-                        <p className="mt-1 text-sm text-slate-400">
+                        <p className="mt-1 text-sm text-slate-400 dark:text-slate-400">
                           Property types represented in the company's public portfolio.
                         </p>
                       </div>
-
                       <div className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-[#c99a16] dark:bg-amber-400/10 dark:text-amber-300">
                         {propertyStats.total} listings
                       </div>
@@ -1170,18 +1095,8 @@ export default function CompanyProfilePage() {
                             margin={{ top: 5, right: 20, left: 15, bottom: 5 }}
                             barSize={18}
                           >
-                            <CartesianGrid
-                              horizontal={false}
-                              stroke="#dce8e9"
-                              strokeDasharray="4 5"
-                            />
-                            <XAxis
-                              type="number"
-                              allowDecimals={false}
-                              axisLine={false}
-                              tickLine={false}
-                              tick={{ fill: "#94a3b8", fontSize: 10 }}
-                            />
+                            <CartesianGrid horizontal={false} stroke="rgba(255,255,255,0.10)" strokeDasharray="4 5" />
+                            <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#94a3b8", fontSize: 10 }} />
                             <YAxis
                               type="category"
                               dataKey="name"
@@ -1194,22 +1109,21 @@ export default function CompanyProfilePage() {
                                   .toLowerCase()
                                   .replace(/\b\w/g, (letter) => letter.toUpperCase())
                               }
-                              tick={{ fill: "#64748b", fontSize: 11 }}
+                              tick={{ fill: "#94a3b8", fontSize: 11 }}
                             />
                             <Tooltip
-                              formatter={(value) => [value, "Listings"]}
                               contentStyle={{
+                                backgroundColor: "#10283b",
                                 borderRadius: "12px",
-                                border: "1px solid #e2e8f0",
+                                border: "1px solid rgba(255,255,255,0.12)",
+                                color: "#f8fafc",
                                 fontSize: "12px",
                               }}
+                              labelStyle={{ color: "#E5C65B" }}
+                              itemStyle={{ color: "#f8fafc" }}
+                              formatter={(value) => [value, "Listings"]}
                             />
-                            <Bar
-                              dataKey="count"
-                              name="Listings"
-                              fill="#247b83"
-                              radius={[0, 8, 8, 0]}
-                            />
+                            <Bar dataKey="count" name="Listings" fill="#247b83" radius={[0, 8, 8, 0]} />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>
@@ -1223,9 +1137,9 @@ export default function CompanyProfilePage() {
               </div>
             </section>
 
-
+            {/* SERVICES */}
             {services.length > 0 && (
-              <section className="px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+              <section className="bg-white px-4 py-16 dark:bg-[#071525] sm:px-6 lg:px-8 lg:py-20">
                 <div className="mx-auto max-w-7xl">
                   <SectionHeading
                     eyebrow="What we do"
@@ -1256,17 +1170,17 @@ export default function CompanyProfilePage() {
               </section>
             )}
 
+            {/* ADDITIONAL COMPANY SECTIONS */}
             {sections.length > 0 && (
               <section className="bg-[#f5f7fa] px-4 py-16 dark:bg-[#0b1c30] sm:px-6 lg:px-8">
                 <div className="mx-auto max-w-7xl space-y-12">
                   {sections.map((section, index) => (
                     <article
                       key={section.id || `${section.title || "section"}-${index}`}
-                      className={`grid items-center gap-8 lg:grid-cols-2 lg:gap-14 ${index % 2 === 1 ? "lg:[&>div:first-child]:order-2" : ""
-                        }`}
+                      className={`grid items-center gap-8 lg:grid-cols-2 lg:gap-14 ${index % 2 === 1 ? "lg:[&>div:first-child]:order-2" : ""}`}
                     >
                       <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A88416]">
+                        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A88416] dark:text-[#E5C65B]">
                           Discover more
                         </p>
                         <h2 className="mt-2 text-2xl font-bold text-[#01163f] dark:text-white sm:text-3xl">
@@ -1276,6 +1190,7 @@ export default function CompanyProfilePage() {
                           {section.body}
                         </p>
                       </div>
+
                       {section.imageUrl && (
                         <div className="relative min-h-[240px] overflow-hidden rounded-2xl bg-slate-200 dark:bg-[#102033]">
                           <Image
@@ -1294,7 +1209,8 @@ export default function CompanyProfilePage() {
               </section>
             )}
 
-            <section id="properties" className="scroll-mt-24 px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+            {/* PROPERTY LISTINGS */}
+            <section id="properties" className="scroll-mt-24 bg-white px-4 py-16 dark:bg-[#071525] sm:px-6 lg:px-8 lg:py-20">
               <div className="mx-auto max-w-7xl">
                 <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                   <SectionHeading
@@ -1302,11 +1218,12 @@ export default function CompanyProfilePage() {
                     title="Properties marketed by this company"
                     description={`${propertyStats.total} ${pagination.total === 1 ? "property" : "properties"} currently available for public display.`}
                   />
+
                   <button
                     type="button"
                     onClick={() => setShowFilters((current) => !current)}
                     aria-expanded={showFilters}
-                    className="mb-8 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-[#01163f] dark:border-white/15 dark:bg-[#102033] dark:text-white lg:hidden"
+                    className="mb-8 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-[#01163f] dark:border-white/15 dark:bg-[#102033] dark:text-white dark:hover:bg-white/5 lg:hidden"
                   >
                     <SlidersHorizontal size={17} />
                     {showFilters ? "Hide filters" : "Show filters"}
@@ -1316,8 +1233,10 @@ export default function CompanyProfilePage() {
                 <div className="grid items-start gap-7 lg:grid-cols-[270px_minmax(0,1fr)]">
                   <aside className={`${showFilters ? "block" : "hidden"} rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#102033] lg:sticky lg:top-28 lg:block`}>
                     <div className="mb-5 flex items-center gap-2">
-                      <SlidersHorizontal size={18} className="text-[#A88416]" />
-                      <h3 className="font-bold text-[#01163f] dark:text-white">Filter properties</h3>
+                      <SlidersHorizontal size={18} className="text-[#A88416] dark:text-[#E5C65B]" />
+                      <h3 className="font-bold text-[#01163f] dark:text-white">
+                        Filter properties
+                      </h3>
                     </div>
 
                     <form onSubmit={applyFilters} className="space-y-4">
@@ -1326,7 +1245,7 @@ export default function CompanyProfilePage() {
                         <select
                           value={filterDraft.listingType}
                           onChange={(event) => updateFilter("listingType", event.target.value)}
-                          className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal dark:border-white/15 dark:bg-[#071525]"
+                          className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-800 outline-none transition focus:border-[#034361] dark:border-white/15 dark:bg-[#071525] dark:text-white dark:focus:border-[#E5C65B]"
                         >
                           <option value="">All listing types</option>
                           <option value="sale">For sale</option>
@@ -1340,10 +1259,12 @@ export default function CompanyProfilePage() {
                         <select
                           value={filterDraft.propertyType}
                           onChange={(event) => updateFilter("propertyType", event.target.value)}
-                          className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal dark:border-white/15 dark:bg-[#071525]"
+                          className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-800 outline-none transition focus:border-[#034361] dark:border-white/15 dark:bg-[#071525] dark:text-white dark:focus:border-[#E5C65B]"
                         >
                           {PROPERTY_TYPES.map(([value, label]) => (
-                            <option key={value || "all"} value={value}>{label}</option>
+                            <option key={value || "all"} value={value}>
+                              {label}
+                            </option>
                           ))}
                         </select>
                       </label>
@@ -1355,12 +1276,14 @@ export default function CompanyProfilePage() {
                           value={filterDraft.location}
                           onChange={(event) => updateFilter("location", event.target.value)}
                           placeholder="Enter an area or city"
-                          className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal dark:border-white/15 dark:bg-[#071525]"
+                          className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-[#034361] focus:ring-2 focus:ring-[#034361]/10 dark:border-white/15 dark:bg-[#071525] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#E5C65B] dark:focus:ring-[#E5C65B]/10"
                         />
                       </label>
 
                       <div>
-                        <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Price range</p>
+                        <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                          Price range
+                        </p>
                         <div className="mt-2 grid grid-cols-2 gap-2">
                           <input
                             type="number"
@@ -1369,7 +1292,7 @@ export default function CompanyProfilePage() {
                             onChange={(event) => updateFilter("minPrice", event.target.value)}
                             placeholder="Min price"
                             aria-label="Minimum price"
-                            className="min-h-11 min-w-0 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm dark:border-white/15 dark:bg-[#071525]"
+                            className="min-h-11 min-w-0 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-[#034361] dark:border-white/15 dark:bg-[#071525] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#E5C65B]"
                           />
                           <input
                             type="number"
@@ -1378,7 +1301,7 @@ export default function CompanyProfilePage() {
                             onChange={(event) => updateFilter("maxPrice", event.target.value)}
                             placeholder="Max price"
                             aria-label="Maximum price"
-                            className="min-h-11 min-w-0 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm dark:border-white/15 dark:bg-[#071525]"
+                            className="min-h-11 min-w-0 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-[#034361] dark:border-white/15 dark:bg-[#071525] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#E5C65B]"
                           />
                         </div>
                       </div>
@@ -1392,20 +1315,21 @@ export default function CompanyProfilePage() {
                           value={filterDraft.bedrooms}
                           onChange={(event) => updateFilter("bedrooms", event.target.value)}
                           placeholder="Any number"
-                          className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal dark:border-white/15 dark:bg-[#071525]"
+                          className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-[#034361] dark:border-white/15 dark:bg-[#071525] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#E5C65B]"
                         />
                       </label>
 
                       <button
                         type="submit"
-                        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#034361] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#022f45]"
+                        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#034361] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#022f45] dark:bg-[#C9A227] dark:text-[#01163f] dark:hover:bg-[#E5C65B]"
                       >
                         <Search size={16} /> Apply filters
                       </button>
+
                       <button
                         type="button"
                         onClick={resetFilters}
-                        className="min-h-10 w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 dark:border-white/15 dark:text-slate-300 dark:hover:bg-white/5"
+                        className="min-h-10 w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-white/15 dark:text-slate-300 dark:hover:bg-white/5"
                       >
                         Clear all filters
                       </button>
@@ -1431,7 +1355,7 @@ export default function CompanyProfilePage() {
                         <button
                           type="button"
                           onClick={resetFilters}
-                          className="mt-5 rounded-lg bg-[#034361] px-5 py-3 text-sm font-bold text-white"
+                          className="mt-5 rounded-lg bg-[#034361] px-5 py-3 text-sm font-bold text-white dark:bg-[#C9A227] dark:text-[#01163f]"
                         >
                           Clear filters
                         </button>
@@ -1458,10 +1382,10 @@ export default function CompanyProfilePage() {
                     )}
                   </div>
                 </div>
-
               </div>
             </section>
 
+            {/* CONTACT SECTION */}
             <section id="contact" className="scroll-mt-24 bg-[#01163f] px-4 py-16 text-white sm:px-6 lg:px-8 lg:py-20">
               <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-2 lg:gap-16">
                 <div>
@@ -1492,6 +1416,7 @@ export default function CompanyProfilePage() {
                       </span>
                     </a>
                   )}
+
                   {phone && (
                     <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="flex items-start gap-4 rounded-xl border border-white/15 bg-white/5 p-5 transition hover:bg-white/10">
                       <Phone size={21} className="mt-0.5 shrink-0 text-[#E5C65B]" />
@@ -1501,6 +1426,7 @@ export default function CompanyProfilePage() {
                       </span>
                     </a>
                   )}
+
                   {address && (
                     <div className="flex items-start gap-4 rounded-xl border border-white/15 bg-white/5 p-5">
                       <MapPin size={21} className="mt-0.5 shrink-0 text-[#E5C65B]" />
@@ -1510,6 +1436,7 @@ export default function CompanyProfilePage() {
                       </span>
                     </div>
                   )}
+
                   {websiteUrl && (
                     <a href={websiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-start gap-4 rounded-xl border border-white/15 bg-white/5 p-5 transition hover:bg-white/10">
                       <Globe size={21} className="mt-0.5 shrink-0 text-[#E5C65B]" />
@@ -1520,18 +1447,14 @@ export default function CompanyProfilePage() {
                     </a>
                   )}
                 </div>
-
               </div>
             </section>
           </main>
 
-
+          {/* FOOTER */}
           <footer className="border-t border-slate-200 bg-white px-5 py-7 dark:border-white/10 dark:bg-[#08182a] sm:px-8">
             <div className="mx-auto max-w-7xl">
-
               <div className="flex flex-col items-center justify-between gap-5 sm:flex-row">
-
-                {/* Company */}
                 <div className="text-center sm:text-left">
                   <p className="text-base font-bold tracking-tight text-[#01163f] dark:text-white">
                     {company.name}
@@ -1541,36 +1464,21 @@ export default function CompanyProfilePage() {
                   </p>
                 </div>
 
-                {/* Navigation */}
                 <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-slate-500 dark:text-slate-400">
-                  <a href="/" className="transition-colors hover:text-[#C9A227]">
-                    Home
-                  </a>
-                  <a href="#about" className="transition-colors hover:text-[#C9A227]">
-                    About
-                  </a>
-                  <a href="#properties" className="transition-colors hover:text-[#C9A227]">
-                    Properties
-                  </a>
-                  <a href="#contact" className="transition-colors hover:text-[#C9A227]">
-                    Contact
-                  </a>
-                  <Link
-                    href="/companies"
-                    className="transition-colors hover:text-[#C9A227]"
-                  >
+                  <a href="/" className="transition-colors hover:text-[#C9A227]">Home</a>
+                  <a href="#about" className="transition-colors hover:text-[#C9A227]">About</a>
+                  <a href="#properties" className="transition-colors hover:text-[#C9A227]">Properties</a>
+                  <a href="#contact" className="transition-colors hover:text-[#C9A227]">Contact</a>
+                  <Link href="/companies" className="transition-colors hover:text-[#C9A227]">
                     Companies
                   </Link>
                 </nav>
-
               </div>
 
-              {/* Bottom */}
               <div className="mt-6 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-5 text-xs text-slate-400 dark:border-white/10 sm:flex-row">
                 <p>
                   © {new Date().getFullYear()} {company.name}. All rights reserved.
                 </p>
-
                 <p>
                   Powered by{" "}
                   <span className="font-semibold tracking-wide text-[#C9A227]">
@@ -1578,10 +1486,8 @@ export default function CompanyProfilePage() {
                   </span>
                 </p>
               </div>
-
             </div>
           </footer>
-
         </>
       )}
 
@@ -1609,7 +1515,7 @@ export default function CompanyProfilePage() {
             <button
               type="button"
               onClick={() => loadProfile(1, undefined, appliedFilters)}
-              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#034361] px-5 py-3 text-sm font-bold text-white hover:bg-[#022f45]"
+              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#034361] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#022f45] dark:bg-[#C9A227] dark:text-[#01163f] dark:hover:bg-[#E5C65B]"
             >
               <RefreshCw size={16} /> Try again
             </button>
@@ -1624,5 +1530,6 @@ export default function CompanyProfilePage() {
       )}
     </div>
   );
+
 }
 
