@@ -235,8 +235,8 @@ app.post("/session/:propertyId", async (req, res) => {
 
     res.cookie("talplace_tour_session", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      secure: true,
+      sameSite: "none",
       path: `/tour/${encodeURIComponent(propertyId)}`,
       maxAge: remainingMs,
     });
