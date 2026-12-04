@@ -557,7 +557,7 @@ function PropertiesPageContent() {
     return (
         <main className="min-h-screen w-full bg-[#f6f8fa] text-[#172344] transition-colors duration-300 dark:bg-[#071321] dark:text-gray-100">
             {/* HERO */}
-            <section className="relative w-full overflow-hidden bg-[#01163f]">
+            <section className="relative w-full overflow-hidden bg-[#0b1220]">
                 <div className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-[#034361]/30 blur-3xl" />
                 <div className="pointer-events-none absolute -bottom-40 left-1/4 h-80 w-80 rounded-full bg-blue-900/20 blur-3xl" />
 
@@ -644,7 +644,7 @@ function PropertiesPageContent() {
             </section>
 
             {/* MAIN CONTENT */}
-            <section className="w-full px-3 py-5 transition-colors duration-300 sm:px-5 sm:py-7 lg:px-7 lg:py-8 xl:px-10">
+            <section className="w-full px-1.5 py-5 transition-colors duration-300 sm:px-5 sm:py-7 lg:px-7 lg:py-8 xl:px-10">
                 <div className="mx-auto w-full max-w-[1800px]">
                     <div className="mb-5 lg:hidden">
                         <button

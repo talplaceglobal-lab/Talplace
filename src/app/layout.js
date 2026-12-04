@@ -1,8 +1,9 @@
-﻿
+
 import { Poppins } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "./ThemeProvider";
 import { MessageProvider } from "./messages/MessageContext";
+import { CallProvider } from "./calls/CallContext";
 
 
 
@@ -65,7 +66,9 @@ export default function RootLayout({ children }) {
       <body className={poppins.className}>
         <ThemeProvider>
           <MessageProvider>
-            {children}
+            <CallProvider>
+              {children}
+            </CallProvider>
           </MessageProvider>
         </ThemeProvider>
       </body>

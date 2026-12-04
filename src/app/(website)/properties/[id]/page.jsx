@@ -169,6 +169,7 @@ function normalizeProperty(data) {
     toilets: data.toilets ?? null,
     parkingSpaces: data.parkingSpaces ?? null,
     yearBuilt: data.yearBuilt ?? null,
+    propertyCondition: data.propertyCondition ?? null,
     furnished: data.furnished === true,
 
     verified: data.verified === true,
@@ -2260,7 +2261,7 @@ export default function VerifiedPropertyDetailsPage({ params }) {
                 onClick={showPreviousImage}
                 disabled={propertyImages.length < 2}
                 aria-label="Previous image"
-                className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 sm:left-5 sm:h-12 sm:w-12"
+                className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#101a2b]/90 dark:text-white dark:hover:bg-[#18263a] sm:left-5 sm:h-12 sm:w-12"
               >
                 <ChevronLeft size={24} />
               </button>
@@ -2270,7 +2271,7 @@ export default function VerifiedPropertyDetailsPage({ params }) {
                 onClick={showNextImage}
                 disabled={propertyImages.length < 2}
                 aria-label="Next image"
-                className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 sm:right-5 sm:h-12 sm:w-12"
+                className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#101a2b]/90 dark:text-white dark:hover:bg-[#18263a] sm:right-5 sm:h-12 sm:w-12"
               >
                 <ChevronRight size={24} />
               </button>
@@ -2325,13 +2326,14 @@ export default function VerifiedPropertyDetailsPage({ params }) {
 
 
         {property.hasVirtualTour === true && (
-          <section className="mb-8 rounded-2xl border border-[#034361]/15 bg-gradient-to-r from-[#034361]/5 to-white p-5 sm:p-6">
+          <section className="mb-8 rounded-2xl border border-[#034361]/15 bg-gradient-to-r from-[#034361]/5 to-white p-5 dark:border-[#65C4E5]/20 dark:from-[#101a2b] dark:to-[#18263a] sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                   Explore this property virtually
                 </h2>
-                <p className="mt-1 text-sm text-slate-600">
+
+                <p className="mt-1 text-sm text-slate-600 dark:text-gray-400">
                   Enter your virtual-tour PIN to explore the property remotely.
                 </p>
               </div>
@@ -2345,7 +2347,7 @@ export default function VerifiedPropertyDetailsPage({ params }) {
                   setVirtualTourType("");
                   setShowVirtualTourModal(true);
                 }}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#034361] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#02334a]"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#034361] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#02334a] dark:bg-[#08769a] dark:hover:bg-[#096486]"
               >
                 <Play size={18} />
                 Take virtual tour
@@ -2376,6 +2378,17 @@ export default function VerifiedPropertyDetailsPage({ params }) {
                   }
                 />
                 <InfoPill icon={Building2} label="Property type" value={property.propertyType} />
+                <InfoPill
+                  icon={Building2}
+                  label="Property condition"
+                  value={
+                    property.propertyCondition === "NEW"
+                      ? "New Property"
+                      : property.propertyCondition === "OLD"
+                        ? "Old Property"
+                        : null
+                  }
+                />
                 <InfoPill icon={Users} label="Toilets" value={property.toilets} />
                 <InfoPill icon={Trees} label="Parking spaces" value={property.parkingSpaces} />
               </div>
@@ -3237,17 +3250,18 @@ export default function VerifiedPropertyDetailsPage({ params }) {
             )}
 
             {/* Safety information */}
-            <section className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 sm:p-7">
+            <section className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 dark:border-emerald-900/60 dark:bg-[#101a2b] sm:p-7">
               <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">
                   <ShieldCheck size={24} />
                 </div>
 
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                     Stay safe when viewing properties
                   </h2>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
+
+                  <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-gray-400">
                     Arrange a physical inspection before making payments.
                     Confirm property ownership and verify the relevant documents independently.
                   </p>
@@ -3529,26 +3543,32 @@ export default function VerifiedPropertyDetailsPage({ params }) {
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                 Property reviews
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+
+              <p className="mt-1 text-sm text-slate-500 dark:text-gray-400">
                 Read feedback from people who have reviewed this property.
               </p>
             </div>
 
-            <div className="rounded-xl bg-amber-50 px-4 py-3">
+            <div className="rounded-xl bg-amber-50 px-4 py-3 dark:bg-[#18263a]">
               <div className="flex items-center gap-2">
                 <Star
                   size={20}
                   className="fill-amber-400 text-amber-400"
                 />
-                <span className="text-xl font-bold text-slate-900">
+
+                <span className="text-xl font-bold text-slate-900 dark:text-white">
                   {reviewSummary.averageRating.toFixed(1)}
                 </span>
-                <span className="text-sm text-slate-500">/ 5</span>
+
+                <span className="text-sm text-slate-500 dark:text-gray-400">
+                  / 5
+                </span>
               </div>
-              <p className="mt-1 text-xs text-slate-600">
+
+              <p className="mt-1 text-xs text-slate-600 dark:text-gray-400">
                 {reviewSummary.reviewCount} approved{" "}
                 {reviewSummary.reviewCount === 1 ? "review" : "reviews"}
               </p>

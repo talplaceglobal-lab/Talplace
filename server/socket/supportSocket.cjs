@@ -1,6 +1,7 @@
 
 const { Server } = require("socket.io");
 const pool = require("../db/pool.cjs");
+const configureCallSignaling = require("./callSignaling.cjs");
 
 /**
  * Pass the existing Express session middleware into this function.
@@ -9,7 +10,11 @@ const pool = require("../db/pool.cjs");
 function configureSupportSocket(httpServer, sessionMiddleware) {
   const io = new Server(httpServer, {
     cors: {
-      origin: process.env.FRONTEND_URL || "http://localhost:3000",
+      origin: [
+      (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/+$/, ""),
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+    ],
       credentials: true,
     },
   });
@@ -51,11 +56,15 @@ function configureSupportSocket(httpServer, sessionMiddleware) {
     }
   });
 
+  // Register direct-message calling handlers once on the Socket.IO server.
+  configureCallSignaling(io);
+
   io.on("connection", (socket) => {
     const { id, role } = socket.data.user;
 
     // Each authenticated user gets a private notification room.
     socket.join(`user:${id}`);
+
 
     // Only active, authenticated admins can receive admin-wide events.
     if (role === "ADMIN") {

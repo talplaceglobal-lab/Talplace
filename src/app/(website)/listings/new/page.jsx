@@ -63,7 +63,7 @@ const steps = [
 ];
 
 const cardClass =
-  "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-colors dark:border-white/10 dark:bg-[#102033] sm:p-6 lg:p-7";
+  "rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm transition-colors dark:border-white/10 dark:bg-[#102033] sm:p-6 lg:p-7";
 
 const headingClass =
   "text-xl font-black text-[#01163f] dark:text-gray-100 sm:text-2xl";
@@ -104,6 +104,7 @@ export default function NewListingPage() {
     parkingSpaces: "",
     propertySize: "",
     yearBuilt: "",
+    propertyCondition: "",
     state: "",
     city: "",
     area: "",
@@ -369,6 +370,7 @@ export default function NewListingPage() {
       !formData.propertyType ||
       !formData.description.trim() ||
       !formData.price ||
+      !formData.propertyCondition ||
       !formData.state.trim() ||
       !formData.city.trim() ||
       !formData.address.trim()
@@ -529,7 +531,7 @@ export default function NewListingPage() {
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-[1600px] px-3 py-6 sm:px-5 sm:py-8 lg:px-7 lg:py-10 xl:px-10">
+      <div className="mx-auto w-full max-w-[1600px] px-1.5 py-6 sm:px-5 sm:py-8 lg:px-7 lg:py-10 xl:px-10">
         <div className="mb-7">
           <Link
             href="/"
@@ -571,7 +573,7 @@ export default function NewListingPage() {
         )}
 
         {/* Progress */}
-        <div className="mb-7 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#102033] sm:p-6">
+        <div className="mb-7 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm dark:border-white/10 dark:bg-[#102033] sm:p-6">
           <div className="flex items-center justify-between">
             {steps.map(([number, label], index) => {
               const stepNumber = index + 1;
@@ -952,6 +954,26 @@ export default function NewListingPage() {
                       value={formData.yearBuilt}
                       onChange={(value) => updateField("yearBuilt", value)}
                     />
+                    <div>
+                      <label className={labelClass}>
+                        Property Condition <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={formData.propertyCondition}
+                        onChange={(event) =>
+                          updateField("propertyCondition", event.target.value)
+                        }
+                        className={inputClass}
+                        required
+                      >
+                        <option value="">Select property condition</option>
+                        <option value="NEW">New Property</option>
+                        <option value="OLD">Old Property</option>
+                      </select>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">
+                        New means newly built or never occupied. Old means previously occupied or an existing building.
+                      </p>
+                    </div>
                   </div>
                 </section>
 

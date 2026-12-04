@@ -3209,6 +3209,7 @@ router.get("/", async (req, res) => {
          p."areaUnit",
          p."furnished",
          p."yearBuilt",
+         p."propertyCondition",
          p."amenities",
          p."featured",
          p."verified",
@@ -3528,6 +3529,7 @@ WHERE ${accessCondition}
         p."areaUnit",
         p."furnished",
         p."yearBuilt",
+        p."propertyCondition",
         p."amenities",
         p."featured",
         p."verified",
@@ -3690,6 +3692,7 @@ router.post(
         "listingType", "title", "propertyType", "description",
         "price", "pricePeriod", "bedrooms", "bathrooms",
         "toilets", "parkingSpaces", "propertySize", "yearBuilt",
+        "propertyCondition",
         "state", "city", "area", "postalCode", "address", "amenities",
       ];
 
@@ -3922,6 +3925,7 @@ router.post(
         isQuickSale,
         areaUnit,
         yearBuilt,
+        propertyCondition,
         furnished,
         state,
         city,
@@ -3945,6 +3949,7 @@ router.post(
         !description?.trim() ||
         price === undefined ||
         price === "" ||
+        !propertyCondition?.trim() ||
         !state?.trim() ||
         !city?.trim() ||
         !address?.trim()
@@ -3952,7 +3957,7 @@ router.post(
         return res.status(400).json({
           success: false,
           message:
-            "Please provide the title, property type, description, price, state, city, and address.",
+            "Please provide the title, property type, description, price, property condition, state, city, and address.",
         });
       }
 
@@ -3979,10 +3984,18 @@ router.post(
       const dbPropertyType =
         propertyTypeAliases[normalizePropertyType(propertyType)];
 
-      if (!dbListingType || !dbPropertyType) {
+      const normalizedPropertyCondition = String(propertyCondition || "")
+        .trim()
+        .toUpperCase();
+
+      if (
+        !dbListingType ||
+        !dbPropertyType ||
+        !["NEW", "OLD"].includes(normalizedPropertyCondition)
+      ) {
         return res.status(400).json({
           success: false,
-          message: "The selected listing type or property type is invalid.",
+          message: "The selected listing type, property type, or property condition is invalid.",
         });
       }
 
@@ -4532,6 +4545,7 @@ router.post(
           "areaUnit",
           "furnished",
           "yearBuilt",
+          "propertyCondition",
           "amenities",
           "ownerId",
           "agentProfileId",
@@ -4547,8 +4561,8 @@ router.post(
           $7, 'NGN', $8,
           $9, $10, $11, 'Nigeria',
           $12, $13, $14, $15,
-          $16, $17, $18, $19,
-          $20, $21, $22, $23, $24,
+          $16, $17, $18, $19, $20,
+          $21, $22, $23, $24, $25,
           NOW(), NOW()
         )`,
         [
@@ -4571,6 +4585,7 @@ router.post(
           normalizedAreaUnit,
           isFurnished,
           numericYearBuilt,
+          normalizedPropertyCondition,
           amenityList,
           propertyOwnerId,
           agentProfileId,
@@ -4721,6 +4736,7 @@ router.post(
           areaUnit: normalizedAreaUnit,
           furnished: isFurnished,
           yearBuilt: numericYearBuilt,
+          propertyCondition: normalizedPropertyCondition,
           amenities: amenityList,
           featured: false,
           verified: false,
@@ -5155,6 +5171,7 @@ router.put(
         isQuickSale,
         areaUnit,
         yearBuilt,
+        propertyCondition,
         furnished,
         state,
         city,
@@ -5175,6 +5192,7 @@ router.put(
         price === undefined ||
         price === "" ||
         !listingType ||
+        !propertyCondition?.trim() ||
         !state?.trim() ||
         !city?.trim() ||
         !address?.trim()
@@ -5182,7 +5200,7 @@ router.put(
         return res.status(400).json({
           success: false,
           message:
-            "Please provide the title, listing type, property type, description, price, state, city, and address.",
+            "Please provide the title, listing type, property type, description, price, property condition, state, city, and address.",
         });
       }
 
@@ -5209,10 +5227,18 @@ router.put(
       const dbPropertyType =
         propertyTypeAliases[normalizePropertyType(propertyType)];
 
-      if (!dbListingType || !dbPropertyType) {
+      const normalizedPropertyCondition = String(propertyCondition || "")
+        .trim()
+        .toUpperCase();
+
+      if (
+        !dbListingType ||
+        !dbPropertyType ||
+        !["NEW", "OLD"].includes(normalizedPropertyCondition)
+      ) {
         return res.status(400).json({
           success: false,
-          message: "The selected listing type or property type is invalid.",
+          message: "The selected listing type, property type, or property condition is invalid.",
         });
       }
 
@@ -5831,19 +5857,20 @@ FROM public."PropertyVideo"
           "areaUnit" = $16,
           "furnished" = $17,
           "yearBuilt" = $18,
-          "amenities" = $19,
-          "priceNegotiable" = $20,
-          "isQuickSale" = $21,
+          "propertyCondition" = $19,
+          "amenities" = $20,
+          "priceNegotiable" = $21,
+          "isQuickSale" = $22,
           "rejectionReason" = CASE
-            WHEN $22 THEN NULL
+            WHEN $23 THEN NULL
             ELSE "rejectionReason"
           END,
           "rejectedAt" = CASE
-            WHEN $22 THEN NULL
+            WHEN $23 THEN NULL
             ELSE "rejectedAt"
           END,
           "updatedAt" = NOW()
-        WHERE "id" = $23
+        WHERE "id" = $24
         `,
         [
           title.trim(),
@@ -5864,6 +5891,7 @@ FROM public."PropertyVideo"
           normalizedAreaUnit,
           isFurnished,
           numericYearBuilt,
+          normalizedPropertyCondition,
           amenityList,
           isPriceNegotiable,
           isQuickSaleListing,

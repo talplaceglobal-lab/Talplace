@@ -597,6 +597,7 @@ model Property {
   reviews                  PropertyReview[]
   pricePeriod              String?
   yearBuilt                Int?
+  propertyCondition        String?
   amenities                String[]                  @default([])
   verified                 Boolean                   @default(false)
   verifiedAt               DateTime?

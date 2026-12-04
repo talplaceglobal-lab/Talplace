@@ -62,7 +62,7 @@ const themeOptions = [
 ];
 
 const inputClass =
-    "w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#c9a227] focus:ring-2 focus:ring-[#c9a227]/20 dark:border-slate-600 dark:bg-[#0b1220] dark:text-white";
+    "w-full rounded-xl border border-slate-300 bg-white px-1.5 py-3 text-sm text-slate-900 outline-none transition focus:border-[#c9a227] focus:ring-2 focus:ring-[#c9a227]/20 dark:border-slate-600 dark:bg-[#0b1220] dark:text-white";
 
 function getInitials(name = "") {
     return name.trim().charAt(0).toUpperCase() || "?";
@@ -450,7 +450,7 @@ export default function AccountPage() {
     }
 
     return (
-        <div className="min-h-screen bg-[#f5f8fa] px-4 py-8 transition-colors dark:bg-[#0b1220] sm:px-6 lg:px-10">
+        <div className="min-h-screen bg-[#f5f8fa] px-1.5 py-8 transition-colors dark:bg-[#0b1220] sm:px-6 lg:px-10">
             <div className="mx-auto ">
                 <Link
                     href="/"
@@ -554,7 +554,7 @@ export default function AccountPage() {
                     </aside>
 
                     {/* Account Content */}
-                    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-[#131e30] sm:p-8">
+                    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white py-4 px-2 shadow-sm dark:border-slate-700 dark:bg-[#131e30] sm:py-8 sm:px-8">
 
                         {activeSection === "profile" && (
                             <div>

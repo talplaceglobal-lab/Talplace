@@ -1266,7 +1266,7 @@ function PropertyCategories({
     return (
         <section className="
         mx-auto mt-5 w-full max-w-[1600px]
-        px-3 sm:mt-10 sm:px-6 lg:px-10
+        px-1.5 sm:mt-10 sm:px-6 lg:px-10
     ">
 
             {/* ================= MOBILE CATEGORY DESIGN ================= */}
@@ -1274,7 +1274,6 @@ function PropertyCategories({
 
                 {/* Mobile heading */}
                 <div className="mb-4 mt-15 flex items-center justify-between gap-3 md:mt-1">
-
                     <h2 className="text-base font-extrabold tracking-tight text-[#172033] dark:text-white">
                         {hasSearched
                             ? "Browse Matching Categories"
@@ -1283,15 +1282,13 @@ function PropertyCategories({
 
                     <Link
                         href="/properties"
-                        className="
-                        shrink-0 text-xs font-bold
-                        text-black transition
-                        hover:text-[#086334]
-                        dark:text-[#E5C45B]
-                        dark:hover:text-[#F5D778]
-                    "
+                        className="group inline-flex shrink-0 items-center gap-1.5 border-b border-[#B58F1E] pb-1 text-xs font-bold text-black transition hover:text-[#086334] dark:text-[#E5C45B] dark:hover:text-[#F5D778]"
                     >
-                        See all
+                        View all
+                        <ArrowRight
+                            size={14}
+                            className="transition-transform group-hover:translate-x-0.5"
+                        />
                     </Link>
                 </div>
 
@@ -1300,7 +1297,6 @@ function PropertyCategories({
                     <div className="flex gap-4 overflow-hidden">
                         {[1, 2, 3, 4, 5].map((item) => (
                             <div
-                                key={item}
                                 className="flex w-[76px] shrink-0 flex-col items-center gap-2"
                             >
                                 <div className="
@@ -1374,8 +1370,8 @@ function PropertyCategories({
                                         {/* Icon container */}
                                         <div
                                             className={`flex h-12 w-12 items-center justify-center rounded-xl transition-all duration-300 ${isSelected
-                                                    ? "bg-[#0866FF] text-white shadow-md shadow-blue-500/20"
-                                                    : "bg-blue-50 text-gray-400 group-hover:bg-[#0866FF] group-hover:text-white dark:bg-[#1b2b43] dark:text-gray-300 dark:group-hover:bg-[#0866FF] dark:group-hover:text-white"
+                                                ? "bg-[#0866FF] text-white shadow-md shadow-blue-500/20"
+                                                : "bg-blue-50 text-gray-400 group-hover:bg-[#0866FF] group-hover:text-white dark:bg-[#1b2b43] dark:text-gray-300 dark:group-hover:bg-[#0866FF] dark:group-hover:text-white"
                                                 }`}
                                         >
                                             <CategoryIcon
@@ -2272,7 +2268,7 @@ export default function HomeHero({ onInitialReady }) {
                         </section>
 
                         {/* EXPLORE PROPERTIES */}
-                        <section className="mx-auto mt-5 w-full max-w-[1600px] px-3 sm:mt-10 sm:px-6 lg:mt-44 lg:px-10">
+                        <section className="mx-auto mt-5 w-full max-w-[1600px] px-1.5 sm:mt-10 sm:px-6 lg:mt-44 lg:px-10">
                             <PropertyCategories
                                 categories={dynamicCategories}
                                 loading={categoryLoading}
@@ -2483,7 +2479,7 @@ export default function HomeHero({ onInitialReady }) {
 
                 {/* HOMEPAGE SEARCH RESULTS */}
                 {hasSearched && (
-                    <section className="mt-10 max-w-[1600px] border-t border-gray-200 px-4 pt-8 dark:border-gray-800 sm:px-6 lg:px-8">
+                    <section className="mt-10 max-w-[1600px] border-t border-gray-200 px-1.5 pt-8 dark:border-gray-800 sm:px-6 lg:px-8">
 
                         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                             <div>
@@ -2571,23 +2567,24 @@ export default function HomeHero({ onInitialReady }) {
                 {!hasSearched && (
                     <>
                         {/* FEATURED PROPERTIES */}
-                        <section className="mt-1 max-w-[1600px] border-t border-gray-200 px-4 pt-9 dark:border-gray-800 md:mt-12 sm:mt-16 sm:px-6 sm:pt-12 lg:mx-17 lg:px-8 lg:pt-8">
+                        <section className="mt-1 max-w-[1600px] border-t border-gray-200 px-1.5 pt-9 dark:border-gray-800 md:mt-12 sm:mt-16 sm:px-6 sm:pt-12 lg:mx-17 lg:px-8 lg:pt-8">
 
-                            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+
+                            <div className="mb-6 flex items-end justify-between gap-3">
                                 <div>
-                                    <div className="mb-2 flex items-center gap-2">
+                                    <div className="mb-2 hidden items-center gap-2 sm:flex">
                                         <span className="h-px w-7 bg-[#B58F1E]" />
 
-                                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#B58F1E] dark:text-[#E5C45B] sm:text-xs">
+                                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#B58F1E] dark:text-[#E5C45B]">
                                             Find your next investment
                                         </p>
                                     </div>
 
-                                    <h2 className="text-xl font-bold tracking-tight text-[#01163F] dark:text-white sm:text-2xl lg:text-3xl">
+                                    <h2 className="text-lg font-bold tracking-tight text-[#01163F] dark:text-white sm:text-2xl lg:text-3xl">
                                         Featured Properties
                                     </h2>
 
-                                    <p className="mt-2 max-w-md text-xs leading-relaxed text-gray-500 dark:text-gray-400 sm:text-sm">
+                                    <p className="mt-2 hidden max-w-md text-sm leading-relaxed text-gray-500 dark:text-gray-400 sm:block">
                                         Explore selected homes and properties chosen for their
                                         location, quality, and value.
                                     </p>
@@ -2595,14 +2592,15 @@ export default function HomeHero({ onInitialReady }) {
 
                                 <Link
                                     href="/properties"
-                                    className="group mb-1 inline-flex shrink-0 items-center gap-2 border-b border-[#B58F1E] pb-1.5 text-xs font-semibold text-[#01163F] transition-colors hover:text-[#B58F1E] dark:text-gray-200 dark:hover:text-[#E5C45B] sm:text-sm"
+                                    className="group mb-1 inline-flex shrink-0 items-center gap-1.5 border-b border-[#B58F1E] pb-1 text-xs font-semibold text-[#01163F] transition-colors hover:text-[#B58F1E] dark:text-gray-200 dark:hover:text-[#E5C45B] sm:gap-2 sm:text-sm"
                                 >
-                                    View all properties
-                                    <ArrowRight size={16} />
+                                    <span className="sm:hidden">View all</span>
+                                    <span className="hidden sm:inline">View all properties</span>
+                                    <ArrowRight size={15} />
                                 </Link>
                             </div>
 
-                            <div className="grid grid-cols-2 items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                            <div className="grid grid-cols-2 items-stretch gap-1 md:gap-5 sm:grid-cols-2 xl:grid-cols-4">
                                 {featuredProperties.length > 0 ? (
                                     featuredProperties.slice(0, 4).map((property, index) => (
                                         <PropertyCard
@@ -2624,37 +2622,37 @@ export default function HomeHero({ onInitialReady }) {
                         </section>
 
                         {/* VERIFIED PROPERTIES */}
-                        <section className="mt-12 max-w-[1600px] border-t border-gray-200 px-4 pt-8 dark:border-gray-800 sm:mt-16 sm:px-6 lg:mx-17 lg:px-8">
+                        <section className="mt-12 max-w-[1600px] border-t border-gray-200 px-1.5 pt-8 dark:border-gray-800 sm:mt-16 sm:px-6 lg:mx-17 lg:px-8">
 
-                            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                            <div className="mb-6 flex items-end justify-between gap-3">
                                 <div>
-                                    <div className="mb-2 flex items-center gap-2">
+                                    <div className="mb-2 hidden items-center gap-2 sm:flex">
                                         <span className="h-px w-7 bg-[#B58F1E]" />
 
-                                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#B58F1E] dark:text-[#E5C45B] sm:text-xs">
+                                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#B58F1E] dark:text-[#E5C45B]">
                                             Confidence in every listing
                                         </p>
                                     </div>
 
-                                    <h2 className="text-xl font-bold tracking-tight text-[#01163F] dark:text-white sm:text-2xl lg:text-3xl">
+                                    <h2 className="text-lg font-bold tracking-tight text-[#01163F] dark:text-white sm:text-2xl lg:text-3xl">
                                         Verified Properties
                                     </h2>
 
-                                    <p className="mt-2 max-w-md text-xs leading-relaxed text-gray-500 dark:text-gray-400 sm:text-sm">
+                                    <p className="mt-2 hidden max-w-md text-sm leading-relaxed text-gray-500 dark:text-gray-400 sm:block">
                                         Browse properties with verified listing details.
                                     </p>
                                 </div>
 
                                 <Link
                                     href="/properties?verified=true"
-                                    className="group mb-1 inline-flex shrink-0 items-center gap-2 border-b border-[#B58F1E] pb-1.5 text-xs font-semibold text-[#01163F] transition-colors hover:text-[#B58F1E] dark:text-gray-200 dark:hover:text-[#E5C45B] sm:text-sm"
+                                    className="group mb-1 inline-flex shrink-0 items-center gap-1.5 border-b border-[#B58F1E] pb-1 text-xs font-semibold text-[#01163F] transition-colors hover:text-[#B58F1E] dark:text-gray-200 dark:hover:text-[#E5C45B] sm:gap-2 sm:text-sm"
                                 >
-                                    View verified properties
-                                    <ArrowRight size={16} />
+                                    <span className="sm:hidden">View all</span>
+                                    <span className="hidden sm:inline">View verified properties</span>
+                                    <ArrowRight size={15} />
                                 </Link>
                             </div>
-
-                            <div className="grid grid-cols-2 items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                            <div className="grid grid-cols-2 items-stretch gap-1 md:gap-5 sm:grid-cols-2 xl:grid-cols-4">
                                 {verifiedPropertyFeed.length > 0 ? (
                                     verifiedPropertyFeed.slice(0, 4).map((property, index) => (
                                         <PropertyCard

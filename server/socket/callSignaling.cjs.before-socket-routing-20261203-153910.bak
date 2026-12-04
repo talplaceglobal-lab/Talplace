@@ -1,0 +1,278 @@
+﻿const { randomUUID } = require("crypto");
+const pool = require("../db/pool.cjs");
+
+function configureCallSignaling(io) {
+  const activeCalls = new Map();
+  const userCallIds = new Map();
+
+  function respond(callback, result) {
+    if (typeof callback === "function") {
+      callback(result);
+    }
+  }
+
+  function finishCall(call, status, reason = "") {
+    if (!call || !activeCalls.has(call.id)) return;
+
+    clearTimeout(call.timeout);
+
+    activeCalls.delete(call.id);
+
+    if (userCallIds.get(call.callerId) === call.id) {
+      userCallIds.delete(call.callerId);
+    }
+
+    if (userCallIds.get(call.recipientId) === call.id) {
+      userCallIds.delete(call.recipientId);
+    }
+
+    const event = {
+      callId: call.id,
+      conversationId: call.conversationId,
+      status,
+      reason,
+    };
+
+    io.to(`user:${call.callerId}`).emit("call:ended", event);
+    io.to(`user:${call.recipientId}`).emit("call:ended", event);
+  }
+
+  io.on("connection", (socket) => {
+    const userId = String(socket.data.user.id);
+
+    socket.on("call:start", async (payload = {}, callback) => {
+      try {
+        const conversationId = String(payload.conversationId || "").trim();
+        const mode = payload.mode;
+
+        if (!conversationId || !["audio", "video"].includes(mode)) {
+          return respond(callback, {
+            ok: false,
+            error: "Invalid call request.",
+          });
+        }
+
+        if (userCallIds.has(userId)) {
+          return respond(callback, {
+            ok: false,
+            error: "You are already in a call.",
+          });
+        }
+
+        const result = await pool.query(
+          `SELECT
+             c."id",
+             c."buyerId",
+             c."contactId",
+             caller."name" AS "callerName"
+           FROM "UserConversation" c
+           JOIN "User" caller ON caller."id" = $2
+           JOIN "User" recipient
+             ON recipient."id" = CASE
+               WHEN c."buyerId" = $2 THEN c."contactId"
+               ELSE c."buyerId"
+             END
+           WHERE c."id" = $1
+             AND (c."buyerId" = $2 OR c."contactId" = $2)
+             AND caller."isActive" = TRUE
+             AND recipient."isActive" = TRUE
+           LIMIT 1`,
+          [conversationId, userId]
+        );
+
+        const conversation = result.rows[0];
+
+        if (!conversation) {
+          return respond(callback, {
+            ok: false,
+            error: "Conversation not found or unavailable.",
+          });
+        }
+
+        const recipientId =
+          conversation.buyerId === userId
+            ? conversation.contactId
+            : conversation.buyerId;
+
+        if (userCallIds.has(recipientId)) {
+          return respond(callback, {
+            ok: false,
+            error: "This person is already in another call.",
+          });
+        }
+
+        const recipientSockets = await io
+          .in(`user:${recipientId}`)
+          .fetchSockets();
+
+        if (recipientSockets.length === 0) {
+          return respond(callback, {
+            ok: false,
+            error: "This person is currently offline.",
+          });
+        }
+
+        const callId = randomUUID();
+
+        const call = {
+          id: callId,
+          conversationId,
+          callerId: userId,
+          recipientId,
+          mode,
+          status: "ringing",
+          timeout: null,
+        };
+
+        call.timeout = setTimeout(() => {
+          finishCall(call, "missed", "No answer.");
+        }, 45000);
+
+        activeCalls.set(callId, call);
+        userCallIds.set(userId, callId);
+        userCallIds.set(recipientId, callId);
+
+        io.to(`user:${recipientId}`).emit("call:incoming", {
+          callId,
+          conversationId,
+          mode,
+          caller: {
+            id: userId,
+            name: conversation.callerName || "TalPlace User",
+          },
+        });
+
+        respond(callback, {
+          ok: true,
+          callId,
+          recipientId,
+          status: "ringing",
+        });
+      } catch (error) {
+        console.error("Call start failed:", error);
+
+        respond(callback, {
+          ok: false,
+          error: "Unable to start the call.",
+        });
+      }
+    });
+
+    socket.on("call:accept", (payload = {}, callback) => {
+      const call = activeCalls.get(String(payload.callId || ""));
+
+      if (
+        !call ||
+        call.recipientId !== userId ||
+        call.status !== "ringing"
+      ) {
+        return respond(callback, {
+          ok: false,
+          error: "This call is no longer available.",
+        });
+      }
+
+      clearTimeout(call.timeout);
+      call.timeout = null;
+      call.status = "accepted";
+
+      io.to(`user:${call.callerId}`).emit("call:accepted", {
+        callId: call.id,
+        conversationId: call.conversationId,
+        mode: call.mode,
+      });
+
+      respond(callback, { ok: true });
+    });
+
+    socket.on("call:decline", (payload = {}, callback) => {
+      const call = activeCalls.get(String(payload.callId || ""));
+
+      if (!call || call.recipientId !== userId) {
+        return respond(callback, {
+          ok: false,
+          error: "Call not found.",
+        });
+      }
+
+      finishCall(call, "declined", "Call declined.");
+      respond(callback, { ok: true });
+    });
+
+    socket.on("call:end", (payload = {}, callback) => {
+      const call = activeCalls.get(String(payload.callId || ""));
+
+      if (!call || ![call.callerId, call.recipientId].includes(userId)) {
+        return respond(callback, {
+          ok: false,
+          error: "Call not found.",
+        });
+      }
+
+      finishCall(call, "ended", "Call ended.");
+      respond(callback, { ok: true });
+    });
+
+    function relaySignal(eventName, payload = {}, callback) {
+      const call = activeCalls.get(String(payload.callId || ""));
+
+      if (
+        !call ||
+        call.status !== "accepted" ||
+        ![call.callerId, call.recipientId].includes(userId)
+      ) {
+        return respond(callback, {
+          ok: false,
+          error: "Call signaling is not authorized.",
+        });
+      }
+
+      const targetId =
+        call.callerId === userId ? call.recipientId : call.callerId;
+
+      io.to(`user:${targetId}`).emit(eventName, {
+        callId: call.id,
+        data: payload.data,
+      });
+
+      respond(callback, { ok: true });
+    }
+
+    socket.on("call:offer", (payload, callback) => {
+      relaySignal("call:offer", payload, callback);
+    });
+
+    socket.on("call:answer", (payload, callback) => {
+      relaySignal("call:answer", payload, callback);
+    });
+
+    socket.on("call:ice-candidate", (payload, callback) => {
+      relaySignal("call:ice-candidate", payload, callback);
+    });
+
+    socket.on("disconnect", () => {
+      setTimeout(async () => {
+        try {
+          const remainingSockets = await io
+            .in(`user:${userId}`)
+            .fetchSockets();
+
+          if (remainingSockets.length > 0) return;
+
+          const callId = userCallIds.get(userId);
+          const call = callId ? activeCalls.get(callId) : null;
+
+          if (call) {
+            finishCall(call, "disconnected", "Connection lost.");
+          }
+        } catch (error) {
+          console.error("Call disconnect cleanup failed:", error);
+        }
+      }, 1000);
+    });
+  });
+
+  return io;
+}
+
+module.exports = configureCallSignaling;

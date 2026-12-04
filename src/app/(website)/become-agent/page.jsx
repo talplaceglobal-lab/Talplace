@@ -273,7 +273,7 @@ export default function BecomeAgentPage() {
               </div>
             </div>
 
-            <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#102033] sm:p-8 lg:p-10">
+            <div className="rounded-3xl border border-gray-200 bg-white p-1.5 shadow-sm dark:border-white/10 dark:bg-[#102033] sm:p-8 lg:p-10">
               {submitted ? (
                 <ApplicationSubmitted reference={applicationReference} />
               ) : (
@@ -337,7 +337,7 @@ export default function BecomeAgentPage() {
                     </div>
                   </div>
 
-                  <div className="mt-9 rounded-2xl border border-[#C9A227]/40 bg-[#FBF7E8]/60 p-5 dark:border-[#5b4d22] dark:bg-[#282715] sm:p-6">
+                  <div className="mt-9 rounded-2xl border border-[#C9A227]/40 bg-[#FBF7E8]/60 p-1.5 dark:border-[#5b4d22] dark:bg-[#282715] sm:p-6">
                     <div className="flex gap-4">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#C9A227] text-[#034361]">
                         <ShieldCheck size={21} />
@@ -445,7 +445,7 @@ export default function BecomeAgentPage() {
       </section>
 
       <section className="bg-white dark:bg-[#0b1929]">
-        <div className="mx-auto max-w-4xl px-6 py-14 sm:px-8 lg:px-12 lg:py-16">
+        <div className="mx-auto max-w-4xl px-1.5 py-14 sm:px-8 lg:px-12 lg:py-16">
           <div className="text-center">
             <span className="text-sm font-bold uppercase tracking-[0.15em] text-[#A88416]">FAQ</span>
             <h2 className="mt-3 text-3xl font-bold text-[#034361] dark:text-gray-100">

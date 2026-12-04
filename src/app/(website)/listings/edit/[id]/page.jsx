@@ -99,6 +99,7 @@ const emptyForm = {
   parkingSpaces: "",
   propertySize: "",
   yearBuilt: "",
+  propertyCondition: "",
   state: "",
   city: "",
   area: "",
@@ -175,6 +176,7 @@ function normalizeProperty(property) {
           ? String(property.area)
           : "",
     yearBuilt: property.yearBuilt != null ? String(property.yearBuilt) : "",
+    propertyCondition: property.propertyCondition || "",
     state: property.state || "",
     city: property.city || "",
     area: property.areaName || property.neighborhood || "",
@@ -477,6 +479,7 @@ export default function EditListingPage() {
       !formData.propertyType ||
       !formData.description.trim() ||
       !formData.price ||
+      !formData.propertyCondition ||
       !formData.state.trim() ||
       !formData.city.trim() ||
       !formData.address.trim()
@@ -952,6 +955,26 @@ export default function EditListingPage() {
                       value={formData.yearBuilt}
                       onChange={(value) => updateField("yearBuilt", value)}
                     />
+                    <div>
+                        <label className={labelClass}>
+                          Property Condition <span className="text-red-500">*</span>
+                        </label>
+                        <select
+                          value={formData.propertyCondition}
+                          onChange={(event) =>
+                            updateField("propertyCondition", event.target.value)
+                          }
+                          className={inputClass}
+                          required
+                        >
+                          <option value="">Select property condition</option>
+                          <option value="NEW">New Property</option>
+                          <option value="OLD">Old Property</option>
+                        </select>
+                        <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">
+                          New means newly built or never occupied. Old means previously occupied or an existing building.
+                        </p>
+                      </div>
                   </div>
                 </section>
 

@@ -95,6 +95,7 @@ export default function PropertyCard({
     propertyType,
     isQuickSale,
     isNewHome,
+    propertyCondition,
     added,
     createdAt,
     beds,
@@ -176,6 +177,17 @@ export default function PropertyCard({
             </span>
           )}
 
+          {propertyCondition === "NEW" && (
+            <span className="rounded-md bg-emerald-600 px-2 py-1 text-[9px] font-bold text-white sm:text-[10px]">
+              NEW PROPERTY
+            </span>
+          )}
+
+          {propertyCondition === "OLD" && (
+            <span className="rounded-md bg-slate-600 px-2 py-1 text-[9px] font-bold text-white sm:text-[10px]">
+              OLD PROPERTY
+            </span>
+          )}
           {isQuickSale && (
             <span className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2 py-1 text-[9px] font-bold text-white sm:text-[10px]">
               <Zap size={11} />
