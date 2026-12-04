@@ -282,7 +282,7 @@ export default function ContactPage() {
       </section>
 
       {/* CONTACT OPTIONS */}
-      <section className="mx-auto max-w-[1600px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20 xl:px-20">
+      <section className="mx-auto max-w-[1600px] px-2 py-14 sm:px-8 lg:px-12 lg:py-20 xl:px-20">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#A88416] dark:text-[#E7C85A]">
             How can we help?
@@ -332,9 +332,9 @@ export default function ContactPage() {
         id="contact-form"
         className="scroll-mt-20 bg-gray-50 py-16 transition-colors duration-300 dark:bg-gray-900 sm:py-20"
       >
-        <div className="mx-auto grid max-w-[1600px] gap-10 px-5 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:px-12 xl:px-20">
+        <div className="mx-auto grid max-w-[1600px] gap-10 px-2 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:px-12 xl:px-20">
           {/* FORM */}
-          <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-950 sm:p-9">
+          <div className="rounded-2xl border border-gray-100 bg-white px-2 py-6 shadow-sm dark:border-gray-800 dark:bg-gray-950 sm:px-9 sm:py-9">
             <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#A88416] dark:text-[#E7C85A]">
               Send an enquiry
             </p>

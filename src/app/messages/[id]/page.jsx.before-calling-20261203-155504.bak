@@ -331,8 +331,8 @@ export default function IndividualMessagePage() {
         <aside className="hidden w-16 shrink-0 flex-col items-center border-r border-white/10 bg-[#101a2b] md:flex">
           <Link
             href="/messages"
-            aria-label="HomeBaze messages"
-            title="HomeBaze messages"
+            aria-label="TalPlace messages"
+            title="TalPlace messages"
             className="flex h-[72px] w-full items-center justify-center border-b border-white/10"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#65c4e5] text-[#080f1c]">
@@ -750,7 +750,7 @@ export default function IndividualMessagePage() {
               >
                 <ShieldCheck size={18} className="text-[#c9a227]" />
                 <span className="text-xs font-bold text-[#e3c45c] sm:text-sm">
-                  Secure HomeBaze conversation
+                  Secure TalPlace conversation
                 </span>
                 <Info size={14} className="text-[#c9a227]" />
               </button>
@@ -1060,7 +1060,7 @@ export default function IndividualMessagePage() {
 
               {showInfoDialog === "security" && (
                 <p>
-                  This conversation is displayed inside HomeBaze. A security
+                  This conversation is displayed inside TalPlace. A security
                   badge does not by itself mean that end-to-end encryption or
                   any specific security protocol is enabled.
                 </p>
@@ -1096,7 +1096,7 @@ export default function IndividualMessagePage() {
 
               {showInfoDialog === "profile" && (
                 <p>
-                  Your profile page should be connected to your HomeBaze
+                  Your profile page should be connected to your TalPlace
                   account details.
                 </p>
               )}

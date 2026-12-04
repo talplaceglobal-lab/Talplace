@@ -24,7 +24,6 @@ const companyLinks = [
   { label: "About Us", href: "/about" },
   { label: "Careers", href: "/careers" },
   { label: "Blog", href: "/blog" },
-  { label: "Press", href: "/press" },
   { label: "Contact Us", href: "/contact" },
   { label: "Become an Agent", href: "/become-agent" },
 ];

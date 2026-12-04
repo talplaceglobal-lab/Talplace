@@ -96,7 +96,7 @@ export default function RealEstatePromoBanner() {
                             >
                                 <img
                                     src="/logo.png"
-                                    alt="HomeBaze"
+                                    alt="TalPlace"
                                     className="h-12 w-auto object-contain xl:h-18"
                                 />
                             </a>

@@ -416,7 +416,7 @@ export default function HelpCenterPage() {
                                             className="scroll-mt-8 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition hover:border-[#C9A227]/60 hover:shadow-md sm:p-8 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-[#C9A227]/60"
                                         >
                                             <div className="flex items-start gap-5">
-                                                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F8F1D9] text-[#96730F] sm:h-16 sm:w-16 dark:bg-[#C9A227]/15 dark:text-[#E7C85A]">
+                                                <div className="flex h-14 w-14 shrink-0 hidden items-center justify-center rounded-2xl bg-[#F8F1D9] text-[#96730F] sm:h-16 sm:w-16 dark:bg-[#C9A227]/15 dark:text-[#E7C85A]">
                                                     <Icon size={29} />
                                                 </div>
 
