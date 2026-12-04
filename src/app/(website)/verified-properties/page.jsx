@@ -309,7 +309,7 @@ export default function VerifiedPropertiesPage() {
   return (
     <main className="min-h-screen w-full overflow-x-hidden bg-[#F8FAFB] transition-colors duration-300 dark:bg-[#071321]">
       {/* HERO */}
-      <section className="relative w-full overflow-hidden bg-[#01163F]">
+      <section className="relative w-full overflow-hidden bg-[#0b1220]">
         <div className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-[#034361]/30 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-40 left-1/4 h-80 w-80 rounded-full bg-blue-900/20 blur-3xl" />
 

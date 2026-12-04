@@ -1705,7 +1705,7 @@ const ProfileDropdown = ({ mobile = false }) => {
             <img
               src="/logo1.png"
               alt="HomeBaze"
-              className="hidden h-9 w-auto max-w-[175px] object-contain dark:block"
+              className="hidden h-14 w-auto max-w-[215px] object-contain dark:block"
             />
           </Link>
 

@@ -764,7 +764,7 @@ function PropertySearch({
                     {/* Property type, bedrooms and other filters */}
                     <div
                         className="
-                        grid grid-cols-2 gap-2
+                        grid grid-cols-2 gap-5
                         sm:grid-cols-3
                     "
                     >
@@ -1266,7 +1266,7 @@ function PropertyCategories({
     return (
         <section className="
         mx-auto mt-5 w-full max-w-[1600px]
-        px-1.5 sm:mt-10 sm:px-6 lg:px-10
+        px-2 sm:mt-10 sm:px-6 lg:px-10
     ">
 
             {/* ================= MOBILE CATEGORY DESIGN ================= */}
@@ -2479,7 +2479,7 @@ export default function HomeHero({ onInitialReady }) {
 
                 {/* HOMEPAGE SEARCH RESULTS */}
                 {hasSearched && (
-                    <section className="mt-10 max-w-[1600px] border-t border-gray-200 px-1.5 pt-8 dark:border-gray-800 sm:px-6 lg:px-8">
+                    <section className="mt-10 max-w-[1600px] border-t border-gray-200 px-2 pt-8 dark:border-gray-800 sm:px-6 lg:px-8">
 
                         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                             <div>
@@ -2536,7 +2536,7 @@ export default function HomeHero({ onInitialReady }) {
                                 </p>
                             </div>
                         ) : categoryProperties.length > 0 ? (
-                            <div className="grid grid-cols-2 items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                            <div className="grid grid-cols-2 items-stretch gap-2 sm:grid-cols-2 xl:grid-cols-4">
                                 {categoryProperties.map((property, index) => (
                                     <PropertyCard
                                         key={
@@ -2600,7 +2600,7 @@ export default function HomeHero({ onInitialReady }) {
                                 </Link>
                             </div>
 
-                            <div className="grid grid-cols-2 items-stretch gap-1 md:gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                            <div className="grid grid-cols-2 items-stretch gap-2 md:gap-5 sm:grid-cols-2 xl:grid-cols-4">
                                 {featuredProperties.length > 0 ? (
                                     featuredProperties.slice(0, 4).map((property, index) => (
                                         <PropertyCard
@@ -2622,7 +2622,7 @@ export default function HomeHero({ onInitialReady }) {
                         </section>
 
                         {/* VERIFIED PROPERTIES */}
-                        <section className="mt-12 max-w-[1600px] border-t border-gray-200 px-1.5 pt-8 dark:border-gray-800 sm:mt-16 sm:px-6 lg:mx-17 lg:px-8">
+                        <section className="mt-12 max-w-[1600px] border-t border-gray-200 px-2 pt-8 dark:border-gray-800 sm:mt-16 sm:px-6 lg:mx-17 lg:px-8">
 
                             <div className="mb-6 flex items-end justify-between gap-3">
                                 <div>
@@ -2652,7 +2652,7 @@ export default function HomeHero({ onInitialReady }) {
                                     <ArrowRight size={15} />
                                 </Link>
                             </div>
-                            <div className="grid grid-cols-2 items-stretch gap-1 md:gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                            <div className="grid grid-cols-2 items-stretch gap-3 md:gap-5 sm:grid-cols-2 xl:grid-cols-4">
                                 {verifiedPropertyFeed.length > 0 ? (
                                     verifiedPropertyFeed.slice(0, 4).map((property, index) => (
                                         <PropertyCard

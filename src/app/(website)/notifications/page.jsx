@@ -286,7 +286,7 @@ export default function NotificationsPage() {
       </header>
 
       {/* CONTENT */}
-      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div className="mx-auto w-full bg-black max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div className="mb-5 flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-bold text-[#263238]">
@@ -332,106 +332,105 @@ export default function NotificationsPage() {
         )}
 
         {/* NOTIFICATION LIST */}
-        <div className="overflow-hidden rounded-2xl border border-[#dce5ea] bg-white shadow-[0_10px_35px_rgba(1,22,63,0.06)]">
-          {loading ? (
-            <div className="space-y-4 p-6">
-              {[1, 2, 3].map((item) => (
-                <div
-                  key={item}
-                  className="flex animate-pulse gap-4"
-                >
-                  <div className="h-12 w-12 shrink-0 rounded-xl bg-[#eef2f5]" />
-                  <div className="flex-1 space-y-3 py-1">
-                    <div className="h-3 w-1/3 rounded bg-[#eef2f5]" />
-                    <div className="h-3 w-full rounded bg-[#eef2f5]" />
-                    <div className="h-3 w-2/3 rounded bg-[#eef2f5]" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : notifications.length > 0 ? (
-            notifications.map((notification) => (
-              <Link
-                key={notification.id}
-                href={notification.href}
-                onClick={() => markAsRead(notification.id)}
-                className={`group flex w-full gap-3 border-b border-[#edf1f3] p-4 text-left transition last:border-b-0 sm:gap-4 sm:p-5 ${
+        
+<div className="overflow-hidden rounded-2xl border border-[#dce5ea] bg-white shadow-[0_10px_35px_rgba(1,22,63,0.06)] dark:border-slate-700 dark:bg-[#0b1220] dark:shadow-black/20">
+  {loading ? (
+    <div className="space-y-4 p-6">
+      {[1, 2, 3].map((item) => (
+        <div key={item} className="flex animate-pulse gap-4">
+          <div className="h-12 w-12 shrink-0 rounded-xl bg-[#eef2f5] dark:bg-slate-800" />
+          <div className="flex-1 space-y-3 py-1">
+            <div className="h-3 w-1/3 rounded bg-[#eef2f5] dark:bg-slate-800" />
+            <div className="h-3 w-full rounded bg-[#eef2f5] dark:bg-slate-800" />
+            <div className="h-3 w-2/3 rounded bg-[#eef2f5] dark:bg-slate-800" />
+          </div>
+        </div>
+      ))}
+    </div>
+  ) : notifications.length > 0 ? (
+    notifications.map((notification) => (
+      <Link
+        key={notification.id}
+        href={notification.href}
+        onClick={() => markAsRead(notification.id)}
+        className={`group flex w-full gap-3 border-b border-[#edf1f3] p-4 text-left transition last:border-b-0 sm:gap-4 sm:p-5 dark:border-slate-800 ${
+          notification.unread
+            ? "bg-[#fffdf6] dark:bg-[#111c2e]"
+            : "bg-white dark:bg-[#0b1220]"
+        } hover:bg-[#f8fafb] dark:hover:bg-[#172338]`}
+      >
+        {/* ICON */}
+        <div
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition sm:h-12 sm:w-12 ${
+            notification.unread
+              ? "bg-[#fff4cf] text-[#a88416] dark:bg-amber-400/15 dark:text-amber-400"
+              : "bg-[#eef4f8] text-[#034361] dark:bg-sky-400/10 dark:text-sky-400"
+          }`}
+        >
+          {getIcon(notification.type)}
+        </div>
+
+        {/* CONTENT */}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <h2
+                className={`text-sm sm:text-base ${
                   notification.unread
-                    ? "bg-[#fffdf6]"
-                    : "bg-white"
-                } hover:bg-[#f8fafb]`}
+                    ? "font-black text-[#01163f] dark:text-white"
+                    : "font-bold text-[#263238] dark:text-slate-200"
+                }`}
               >
-                {/* ICON */}
-                <div
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition sm:h-12 sm:w-12 ${
-                    notification.unread
-                      ? "bg-[#fff4cf] text-[#a88416]"
-                      : "bg-[#eef4f8] text-[#034361]"
-                  }`}
-                >
-                  {getIcon(notification.type)}
-                </div>
-
-                {/* CONTENT */}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <h2
-                        className={`text-sm sm:text-base ${
-                          notification.unread
-                            ? "font-black text-[#01163f]"
-                            : "font-bold text-[#263238]"
-                        }`}
-                      >
-                        {notification.title}
-                      </h2>
-
-                      {notification.unread && (
-                        <span className="h-2 w-2 shrink-0 rounded-full bg-[#c9a227]" />
-                      )}
-                    </div>
-
-                    <span className="shrink-0 text-[10px] font-medium text-[#91a0aa] sm:text-xs">
-                      {getRelativeTime(notification.createdAt)}
-                    </span>
-                  </div>
-
-                  <p className="mt-1.5 max-w-3xl text-xs leading-5 text-[#718596] sm:text-sm sm:leading-6">
-                    {notification.message}
-                  </p>
-
-                  <div className="mt-2 flex items-center gap-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wide text-[#034361]">
-                      {getDestinationText(notification.type)}
-                    </span>
-
-                    <span className="text-xs text-[#c9a227]">
-                      →
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            ))
-          ) : (
-            <div className="px-6 py-20 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f1f5f7]">
-                <Bell
-                  size={26}
-                  strokeWidth={1.8}
-                  className="text-[#9aa8b0]"
-                />
-              </div>
-
-              <h2 className="mt-4 text-sm font-bold text-[#263238]">
-                No notifications
+                {notification.title}
               </h2>
 
-              <p className="mt-1 text-xs text-[#91a0aa]">
-                You're all caught up.
-              </p>
+              {notification.unread && (
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[#c9a227] dark:bg-amber-400" />
+              )}
             </div>
-          )}
+
+            <span className="shrink-0 text-[10px] font-medium text-[#91a0aa] sm:text-xs dark:text-slate-400">
+              {getRelativeTime(notification.createdAt)}
+            </span>
+          </div>
+
+          <p className="mt-1.5 max-w-3xl text-xs leading-5 text-[#718596] sm:text-sm sm:leading-6 dark:text-slate-400">
+            {notification.message}
+          </p>
+
+          <div className="mt-2 flex items-center gap-1">
+            <span className="text-[10px] font-bold uppercase tracking-wide text-[#034361] dark:text-sky-400">
+              {getDestinationText(notification.type)}
+            </span>
+
+            <span className="text-xs text-[#c9a227] dark:text-amber-400">
+              →
+            </span>
+          </div>
         </div>
+      </Link>
+    ))
+  ) : (
+    <div className="px-6 py-20 text-center">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f1f5f7] dark:bg-slate-800">
+        <Bell
+          size={26}
+          strokeWidth={1.8}
+          className="text-[#9aa8b0] dark:text-slate-400"
+        />
+      </div>
+
+      <h2 className="mt-4 text-sm font-bold text-[#263238] dark:text-white">
+        No notifications
+      </h2>
+
+      <p className="mt-1 text-xs text-[#91a0aa] dark:text-slate-400">
+        You're all caught up.
+      </p>
+    </div>
+  )}
+</div>
+
       </div>
     </main>
   );
